@@ -67,7 +67,7 @@ GOOGLE_MAPS_API_KEY = "AIza-YOUR-MAPS-KEY-HERE"
 AI_IMAGE_PROVIDER = "openai"
 DALL_E_MODEL = "codex/gpt-image-2"
 DALL_E_IMAGE_SIZE = "1024x1024"
-OPENAI_IMAGE_API_BASE = "https://llm.aiurl.tw/v1"
+OPENAI_IMAGE_API_BASE = "https://llm.glsoft.ai/v1"
 OPENAI_IMAGE_API_KEY = "sk-YOUR-KEY-HERE"
 GEMINI_IMAGE_API_KEY = "AIza-YOUR-KEY-HERE"
 GEMINI_IMAGE_MODEL = "gemini-3-pro-image-preview"
@@ -111,7 +111,7 @@ LLM_PROFILES = '''
 {
   "gemini": {
     "name": "Gemini 3.8 Flash (aiurl 主力)",
-    "apiBase": "https://llm.aiurl.tw/v1",
+    "apiBase": "https://llm.glsoft.ai/v1",
     "apiKeyEnv": "AIURL_API_KEY",
     "model": "antigravity/gemini-3.8-flash",
     "aliases": ["aiurl", "gemini38", "gemini-3.8", "gemini 3.8", "flash"],
@@ -129,7 +129,7 @@ LLM_PROFILES = '''
   },
   "openai": {
     "name": "GPT-5.6 Luna (aiurl 主力)",
-    "apiBase": "https://llm.aiurl.tw/v1",
+    "apiBase": "https://llm.glsoft.ai/v1",
     "apiKeyEnv": "AIURL_API_KEY",
     "model": "gpt-5.6-luna",
     "aliases": ["luna", "gpt-luna", "gpt5.6", "gpt-5.6", "chatgpt"],
@@ -144,7 +144,7 @@ LLM_PROFILES = '''
   },
   "groq": {
     "name": "GPT OSS 120b (aiurl 主力)",
-    "apiBase": "https://llm.aiurl.tw/v1",
+    "apiBase": "https://llm.glsoft.ai/v1",
     "apiKeyEnv": "AIURL_API_KEY",
     "model": "openai/gpt-oss-120b",
     "aliases": ["oss", "oss120b", "oss-120b", "gpt-oss"],
@@ -243,7 +243,7 @@ BEDROCK_API_KEY = "YOUR-BEDROCK-KEY"
 AI_IMAGE_PROVIDER = "openai"
 DALL_E_MODEL = "codex/gpt-image-2"
 DALL_E_IMAGE_SIZE = "1024x1024"
-OPENAI_IMAGE_API_BASE = "https://llm.aiurl.tw/v1"
+OPENAI_IMAGE_API_BASE = "https://llm.glsoft.ai/v1"
 OPENAI_IMAGE_API_KEY = "sk-YOUR-KEY-HERE"
 GEMINI_IMAGE_API_KEY = "AIza-YOUR-KEY-HERE"
 GEMINI_IMAGE_MODEL = "gemini-3-pro-image-preview"
@@ -267,7 +267,7 @@ LLM_PROFILES = '''
 {
   "gemini": {
     "name": "Gemini 3.8 Flash (aiurl 主力)",
-    "apiBase": "https://llm.aiurl.tw/v1",
+    "apiBase": "https://llm.glsoft.ai/v1",
     "apiKeyEnv": "AIURL_API_KEY",
     "model": "antigravity/gemini-3.8-flash",
     "aliases": ["aiurl", "gemini38", "gemini-3.8", "gemini 3.8", "flash"],
@@ -285,7 +285,7 @@ LLM_PROFILES = '''
   },
   "openai": {
     "name": "GPT-5.6 Luna (aiurl 主力)",
-    "apiBase": "https://llm.aiurl.tw/v1",
+    "apiBase": "https://llm.glsoft.ai/v1",
     "apiKeyEnv": "AIURL_API_KEY",
     "model": "gpt-5.6-luna",
     "aliases": ["luna", "gpt-luna", "gpt5.6", "gpt-5.6", "chatgpt"],
@@ -300,7 +300,7 @@ LLM_PROFILES = '''
   },
   "groq": {
     "name": "GPT OSS 120b (aiurl 主力)",
-    "apiBase": "https://llm.aiurl.tw/v1",
+    "apiBase": "https://llm.glsoft.ai/v1",
     "apiKeyEnv": "AIURL_API_KEY",
     "model": "openai/gpt-oss-120b",
     "aliases": ["oss", "oss120b", "oss-120b", "gpt-oss"],

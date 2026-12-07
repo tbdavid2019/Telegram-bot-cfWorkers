@@ -42,10 +42,10 @@ export class UserConfig {
   // GPT-Image-1 图片尺寸
   GPT_IMAGE_SIZE = "1024x1024";
   // -- 圖片生成專用配置 --
-  // 圖片生成專用 API Key (若為空且端點為 aiurl 則使用 AIURL_API_KEY；官方端點則使用 OPENAI_API_KEY)
+  // 圖片生成專用 API Key (若為空且端點為 llm.glsoft.ai / aiurl 則使用 AIURL_API_KEY；官方端點則使用 OPENAI_API_KEY)
   OPENAI_IMAGE_API_KEY = [];
-  // 圖片生成 API BASE (第一順位預設使用 https://llm.aiurl.tw/v1)
-  OPENAI_IMAGE_API_BASE = "https://llm.aiurl.tw/v1";
+  // 圖片生成 API BASE (第一順位預設使用 https://llm.glsoft.ai/v1)
+  OPENAI_IMAGE_API_BASE = "https://llm.glsoft.ai/v1";
   // -- Gemini 圖片生成配置 --
   // Gemini 圖片生成模型
   GEMINI_IMAGE_MODEL = "gemini-3-pro-image-preview";

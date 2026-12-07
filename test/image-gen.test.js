@@ -15,38 +15,38 @@ import {
   loadImageGen
 } from '../src/features/image-gen.js';
 
-test('Image Generation: Default configuration points to llm.aiurl.tw with codex/gpt-image-2', () => {
+test('Image Generation: Default configuration points to llm.glsoft.ai with codex/gpt-image-2', () => {
   const userConfig = new UserConfig();
   assert.equal(userConfig.AI_IMAGE_PROVIDER, 'openai');
   assert.equal(userConfig.DALL_E_MODEL, 'codex/gpt-image-2');
-  assert.equal(userConfig.OPENAI_IMAGE_API_BASE, 'https://llm.aiurl.tw/v1');
+  assert.equal(userConfig.OPENAI_IMAGE_API_BASE, 'https://llm.glsoft.ai/v1');
   assert.equal(userConfig.GPT_IMAGE_MODEL, '');
 });
 
-test('Image Generation: getOpenAIImageApiBase returns custom base or defaults to llm.aiurl.tw/v1 and normalizes trailing slashes', () => {
+test('Image Generation: getOpenAIImageApiBase returns custom base or defaults to llm.glsoft.ai/v1 and normalizes trailing slashes', () => {
   const context = {
     USER_CONFIG: {
       OPENAI_IMAGE_API_BASE: '',
       OPENAI_API_BASE: 'https://api.openai.com/v1'
     }
   };
-  assert.equal(getOpenAIImageApiBase(context), 'https://llm.aiurl.tw/v1');
+  assert.equal(getOpenAIImageApiBase(context), 'https://llm.glsoft.ai/v1');
 
   context.USER_CONFIG.OPENAI_IMAGE_API_BASE = 'https://custom-image.example.com/v1/';
   assert.equal(getOpenAIImageApiBase(context), 'https://custom-image.example.com/v1');
 });
 
-test('Image Generation: Security - openAIImageKeyFromContext does NOT leak official OPENAI_API_KEY to aiurl.tw', () => {
+test('Image Generation: Security - openAIImageKeyFromContext does NOT leak official OPENAI_API_KEY to llm.glsoft.ai', () => {
   // Scenario: User only has official OPENAI_API_KEY for ChatGPT, no AIURL_API_KEY
   const context = {
     USER_CONFIG: {
       OPENAI_IMAGE_API_KEY: [],
       OPENAI_API_KEY: ['sk-official-openai-secret-key'],
       AIURL_API_KEY: null,
-      OPENAI_IMAGE_API_BASE: 'https://llm.aiurl.tw/v1'
+      OPENAI_IMAGE_API_BASE: 'https://llm.glsoft.ai/v1'
     }
   };
-  // Must NOT leak official key to third-party aiurl.tw!
+  // Must NOT leak official key to third-party llm.glsoft.ai!
   assert.equal(openAIImageKeyFromContext(context), null);
   assert.equal(isOpenAIImageEnable(context), false);
 
@@ -61,7 +61,7 @@ test('Image Generation: openAIImageKeyFromContext handles array, string, and emp
     USER_CONFIG: {
       OPENAI_IMAGE_API_KEY: ['  ', ''],
       AIURL_API_KEY: 'sk-magpie-fallback',
-      OPENAI_IMAGE_API_BASE: 'https://llm.aiurl.tw/v1'
+      OPENAI_IMAGE_API_BASE: 'https://llm.glsoft.ai/v1'
     }
   };
   // Empty strings in array should be ignored and fall back to AIURL_API_KEY
@@ -77,7 +77,7 @@ test('Image Generation: getImageGenChain constructs prioritized 4-tier fallback 
     AI_BINDING: { run: async () => new Uint8Array([1, 2, 3]) },
     USER_CONFIG: {
       AI_IMAGE_PROVIDER: 'openai',
-      OPENAI_IMAGE_API_BASE: 'https://llm.aiurl.tw/v1',
+      OPENAI_IMAGE_API_BASE: 'https://llm.glsoft.ai/v1',
       OPENAI_IMAGE_API_KEY: ['sk-aiurl-key'],
       OPENAI_API_KEY: ['sk-official-openai-key'],
       GEMINI_IMAGE_API_KEY: ['AIza-gemini-key']
@@ -120,13 +120,13 @@ test('Image Generation: requestImageFromOpenAI sends codex/gpt-image-2 without b
     // Real UserConfig instance
     const userConfig = new UserConfig();
     userConfig.OPENAI_IMAGE_API_KEY = ['sk-test-image-key'];
-    userConfig.OPENAI_IMAGE_API_BASE = 'https://llm.aiurl.tw/v1';
+    userConfig.OPENAI_IMAGE_API_BASE = 'https://llm.glsoft.ai/v1';
 
     const context = { USER_CONFIG: userConfig };
 
     const result = await requestImageFromOpenAI('a futuristic cyberpunk city', context);
 
-    assert.equal(interceptedUrl, 'https://llm.aiurl.tw/v1/images/generations');
+    assert.equal(interceptedUrl, 'https://llm.glsoft.ai/v1/images/generations');
     assert.equal(interceptedHeaders['Authorization'], 'Bearer sk-test-image-key');
     assert.equal(interceptedBody.model, 'codex/gpt-image-2', 'Must send codex/gpt-image-2 and NOT gpt-image-1');
     assert.equal(interceptedBody.prompt, 'a futuristic cyberpunk city');
@@ -155,7 +155,7 @@ test('Image Generation: requestImageFromOpenAI handles URL responses gracefully'
   try {
     const context = {
       USER_CONFIG: {
-        OPENAI_IMAGE_API_BASE: 'https://llm.aiurl.tw/v1',
+        OPENAI_IMAGE_API_BASE: 'https://llm.glsoft.ai/v1',
         OPENAI_IMAGE_API_KEY: ['sk-test-image-key'],
         DALL_E_MODEL: 'codex/gpt-image-2'
       }
@@ -180,7 +180,7 @@ test('Image Generation: requestImageFromOpenAI handles 502 HTML error without JS
   try {
     const context = {
       USER_CONFIG: {
-        OPENAI_IMAGE_API_BASE: 'https://llm.aiurl.tw/v1',
+        OPENAI_IMAGE_API_BASE: 'https://llm.glsoft.ai/v1',
         OPENAI_IMAGE_API_KEY: ['sk-test-image-key']
       }
     };
@@ -200,7 +200,7 @@ test('Image Generation: commandGenerateImg multi-tier fallback (aiurl -> openai-
 
   globalThis.fetch = async (url, options) => {
     // 1. aiurl fails with 429
-    if (url.includes('llm.aiurl.tw')) {
+    if (url.includes('llm.glsoft.ai')) {
       attempts.push('aiurl');
       return {
         ok: false,
@@ -274,7 +274,7 @@ test('Image Generation: commandGenerateImg multi-tier fallback (aiurl -> openai-
       },
       USER_CONFIG: {
         AI_IMAGE_PROVIDER: 'openai',
-        OPENAI_IMAGE_API_BASE: 'https://llm.aiurl.tw/v1',
+        OPENAI_IMAGE_API_BASE: 'https://llm.glsoft.ai/v1',
         OPENAI_IMAGE_API_KEY: ['sk-test-aiurl-key'],
         OPENAI_API_KEY: ['sk-official-openai-key'],
         DALL_E_MODEL: 'codex/gpt-image-2',

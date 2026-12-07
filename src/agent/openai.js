@@ -70,7 +70,7 @@ export function getOpenAIChatModel(context) {
 
 export function openAIImageKeyFromContext(context) {
   const imageBase = getOpenAIImageApiBase(context);
-  const isAiurl = imageBase?.includes('aiurl.tw');
+  const isAiurl = imageBase?.includes('llm.glsoft.ai') || imageBase?.includes('aiurl.tw');
 
   // 1. 如果有專門的圖片 API Key 且非空，優先使用
   const rawKey = context?.USER_CONFIG?.OPENAI_IMAGE_API_KEY;
@@ -82,15 +82,15 @@ export function openAIImageKeyFromContext(context) {
     return imageKeys[Math.floor(Math.random() * imageKeys.length)];
   }
 
-  // 2. 若為 aiurl 端點，僅能使用 AIURL_API_KEY，嚴禁回退至使用者的官方 OPENAI_API_KEY（防洩漏）
+  // 2. 若為 llm.glsoft.ai / aiurl 端點，僅能使用 AIURL_API_KEY，嚴禁回退至使用者的官方 OPENAI_API_KEY（防洩漏）
   if (isAiurl) {
     if (context?.USER_CONFIG?.AIURL_API_KEY && context.USER_CONFIG.AIURL_API_KEY.trim() !== '') {
       return context.USER_CONFIG.AIURL_API_KEY.trim();
     }
-    return null; // 無合法 aiurl 專用金鑰時回傳 null，避免將官方金鑰誤送往第三方端點
+    return null; // 無合法專用金鑰時回傳 null，避免將官方金鑰誤送往第三方端點
   }
 
-  // 3. 非 aiurl 端點（例如官方端點），允許使用一般的 OpenAI API Key（支援 LLM Profiles）
+  // 3. 非第三方中轉端點（例如官方端點），允許使用一般的 OpenAI API Key（支援 LLM Profiles）
   return openAIKeyFromContext(context);
 }
 
@@ -102,7 +102,7 @@ export function getOpenAIImageApiBase(context) {
   if (context?.USER_CONFIG?.OPENAI_IMAGE_API_BASE && context.USER_CONFIG.OPENAI_IMAGE_API_BASE.trim() !== "") {
     return context.USER_CONFIG.OPENAI_IMAGE_API_BASE.trim().replace(/\/+$/, '');
   }
-  return "https://llm.aiurl.tw/v1";
+  return "https://llm.glsoft.ai/v1";
 }
 
 // ========== 狀態檢查 ==========
@@ -121,14 +121,14 @@ export function isOpenAIEnable(context) {
 
 export function isOpenAIImageEnable(context) {
   const imageBase = getOpenAIImageApiBase(context);
-  const isAiurl = imageBase?.includes('aiurl.tw');
+  const isAiurl = imageBase?.includes('llm.glsoft.ai') || imageBase?.includes('aiurl.tw');
 
   const rawKey = context?.USER_CONFIG?.OPENAI_IMAGE_API_KEY;
   const hasImageKey = Array.isArray(rawKey)
     ? rawKey.some(k => typeof k === 'string' && k.trim() !== '')
     : Boolean(typeof rawKey === 'string' && rawKey.trim() !== '');
 
-  // 若為 aiurl 端點，必須具備專屬圖片金鑰或 AIURL_API_KEY
+  // 若為 llm.glsoft.ai / aiurl 端點，必須具備專屬圖片金鑰或 AIURL_API_KEY
   if (isAiurl) {
     return hasImageKey || Boolean(context?.USER_CONFIG?.AIURL_API_KEY && context.USER_CONFIG.AIURL_API_KEY.trim() !== '');
   }

@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.18.1] - 2026-12-07
+
+### Changed
+- **LLM 與圖片生成端點全面由 `llm.aiurl.tw` 切換至 `llm.glsoft.ai`**：
+  - 更新預設圖片生成端點 `OPENAI_IMAGE_API_BASE`（`src/config/env.js`、`src/agent/openai.js`、`src/features/image-gen.js`）由 `https://llm.aiurl.tw/v1` 改為 `https://llm.glsoft.ai/v1`。
+  - 更新 `openAIImageKeyFromContext` 與 `isOpenAIImageEnable`（`src/agent/openai.js`）之第三方中轉端點安全判斷，同時涵蓋 `llm.glsoft.ai` 與 `aiurl.tw`，確保正確讀取 `AIURL_API_KEY` 並防止官方 `OPENAI_API_KEY` 誤洩漏。
+  - 更新 `wrangler.toml.example`、本機部署設定與相關單元測試（`test/model-profiles.test.js`、`test/image-gen.test.js`）中之 LLM/生圖端點為 `https://llm.glsoft.ai/v1`。
+
 ## [1.17.1] - 2026-11-12
 
 ### 🛡️ Security & Runtime Upgrade (Node.js 22.23.5 Security Hardening)

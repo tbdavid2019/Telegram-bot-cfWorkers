@@ -18,7 +18,7 @@ import { ENV, DATABASE } from '../config/env.js';
 /**
  * 取得依優先順序排序的圖片生成服務鏈（具備多層級自動降級備援）
  * 預設備援鏈：
- * Tier 1: OpenAI 相容主力端點 (llm.aiurl.tw / codex/gpt-image-2)
+ * Tier 1: OpenAI 相容主力端點 (llm.glsoft.ai / codex/gpt-image-2)
  * Tier 2: OpenAI 官方備援 (api.openai.com / gpt-image-2，若有 OPENAI_API_KEY 且端點非官方)
  * Tier 3: Google Gemini (gemini-3-pro-image-preview)
  * Tier 4: Cloudflare Workers AI (@cf/black-forest-labs/flux-1-schnell)
@@ -306,7 +306,7 @@ export async function commandSetImageProvider(message, command, subcommand, cont
     
     msg += `\n📝 **可切換選項**:\n`;
     msg += `• auto - 自動選擇 (依序嘗試可用服務)\n`;
-    msg += `• openai - OpenAI 相容端點 (${context.USER_CONFIG.OPENAI_IMAGE_API_BASE || "https://llm.aiurl.tw/v1"})\n`;
+    msg += `• openai - OpenAI 相容端點 (${context.USER_CONFIG.OPENAI_IMAGE_API_BASE || "https://llm.glsoft.ai/v1"})\n`;
     msg += `• gemini - Google Gemini (gemini-3-pro-image-preview)\n`;
     msg += `• workers - Cloudflare Workers AI\n`;
     msg += `• azure - Azure OpenAI DALL-E\n\n`;

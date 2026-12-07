@@ -129,7 +129,7 @@ test('profile aliases allow selection by alternative names', () => {
     LLM_PROFILES: {
       gemini: {
         name: 'Gemini 3.8 Flash (aiurl 主力)',
-        apiBase: 'https://llm.aiurl.tw/v1',
+        apiBase: 'https://llm.glsoft.ai/v1',
         apiKeyEnv: 'AIURL_API_KEY',
         model: 'antigravity/gemini-3.8-flash',
         aliases: ['aiurl', 'gemini38', 'gemini-3.8', 'gemini 3.8', 'flash']
@@ -164,7 +164,7 @@ test('openai and groq profiles with aiurl and backup aliases', () => {
     LLM_PROFILES: {
       openai: {
         name: 'GPT-5.6 Luna (aiurl 主力)',
-        apiBase: 'https://llm.aiurl.tw/v1',
+        apiBase: 'https://llm.glsoft.ai/v1',
         apiKeyEnv: 'AIURL_API_KEY',
         model: 'gpt-5.6-luna',
         aliases: ['luna', 'gpt-luna', 'gpt5.6', 'gpt-5.6', 'chatgpt'],
@@ -179,7 +179,7 @@ test('openai and groq profiles with aiurl and backup aliases', () => {
       },
       groq: {
         name: 'GPT OSS 120b (aiurl 主力)',
-        apiBase: 'https://llm.aiurl.tw/v1',
+        apiBase: 'https://llm.glsoft.ai/v1',
         apiKeyEnv: 'AIURL_API_KEY',
         model: 'openai/gpt-oss-120b',
         aliases: ['oss', 'oss120b', 'oss-120b', 'gpt-oss'],
@@ -219,7 +219,7 @@ test('requestCompletionsFromOpenAI automatically invokes fallbackProfile on prim
   const calls = [];
   globalThis.fetch = async (url, opts) => {
     calls.push({ url, headers: opts.headers, body: JSON.parse(opts.body) });
-    if (url.includes('llm.aiurl.tw')) {
+    if (url.includes('llm.glsoft.ai')) {
       return new Response(JSON.stringify({ error: { message: 'aiurl service unavailable' } }), {
         status: 502,
         headers: { 'Content-Type': 'application/json' }
@@ -245,7 +245,7 @@ test('requestCompletionsFromOpenAI automatically invokes fallbackProfile on prim
         LLM_PROFILES: {
           openai: {
             name: 'GPT-5.6 Luna (aiurl 主力)',
-            apiBase: 'https://llm.aiurl.tw/v1',
+            apiBase: 'https://llm.glsoft.ai/v1',
             apiKeyEnv: 'AIURL_API_KEY',
             model: 'gpt-5.6-luna',
             fallbackProfile: 'openai-backup'
@@ -263,7 +263,7 @@ test('requestCompletionsFromOpenAI automatically invokes fallbackProfile on prim
     const answer = await requestCompletionsFromOpenAI({ message: 'Hello' }, context, null);
     assert.equal(answer, 'Fallback response from OpenAI official');
     assert.equal(calls.length, 2);
-    assert.match(calls[0].url, /llm\.aiurl\.tw/);
+    assert.match(calls[0].url, /llm\.glsoft\.ai/);
     assert.match(calls[1].url, /api\.openai\.com/);
   } finally {
     globalThis.fetch = originalFetch;
