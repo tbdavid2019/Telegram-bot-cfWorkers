@@ -6,6 +6,7 @@ import {
   commandFengshui,
   commandYinyuan,
   commandAnswerBook,
+  commandAnswerBookOriginal,
   commandTempleOracleJP,
   formatAnswerBookCard,
   commandTangPoetry,
@@ -814,6 +815,36 @@ test('commandAnswerBook formats elegant card layout and attaches rich menu keybo
     assert.equal(markup.inline_keyboard[2][0].callback_data, '/qi');
     assert.equal(markup.inline_keyboard[2][1].text, '🌸 梅花易數');
     assert.equal(markup.inline_keyboard[2][1].callback_data, '/mei');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('commandAnswerBookOriginal (/bo) outputs clean card without inline keyboard menu', async () => {
+  let sentBody = null;
+  const context = {
+    SHARE_CONTEXT: { currentBotToken: 'fake_token' },
+    CURRENT_CHAT_CONTEXT: { chat_id: 12345 }
+  };
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, opts) => {
+    if (typeof url === 'string' && url.includes('api.telegram.org')) {
+      sentBody = JSON.parse(opts.body);
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }
+    if (typeof url === 'string' && url.includes('answersOriginal')) {
+      return new Response(JSON.stringify({ answer: '睡一覺再說' }), { status: 200 });
+    }
+    return originalFetch(url, opts);
+  };
+
+  try {
+    await commandAnswerBookOriginal({}, '/bo', '', context);
+    assert.ok(sentBody);
+    assert.equal(sentBody.parse_mode, 'HTML');
+    assert.equal(sentBody.text, '<pre><code>睡一覺再說</code></pre>');
+    assert.equal(sentBody.reply_markup, undefined);
   } finally {
     globalThis.fetch = originalFetch;
   }

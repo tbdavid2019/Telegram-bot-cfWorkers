@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.18.2] - 2026-12-13
+
+### Changed
+- **精簡 `/bo`（解答之書原版）訊息輸出**：
+  - 移除 `commandAnswerBookOriginal`（`src/features/divination.js`）下方附帶的占卜 Rich Menu 快捷按鈕列（`再翻一頁`、`抽淺草籤`、`單張塔羅`、`奇門遁甲`、`梅花易數`），僅保留純淨 `<pre><code>` 卡片內容與 HTML 模式，避免訊息下方出現多餘按鈕干擾。
+  - 新增單元測試驗證 `/bo` 回覆不附帶 `reply_markup`（`test/divination.test.js`）。
+
 ## [1.18.1] - 2026-12-07
 
 ### Changed

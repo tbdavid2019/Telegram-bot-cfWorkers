@@ -1314,7 +1314,7 @@ export async function commandAnswerBook(message, command, subcommand, context) {
 }
 
 /**
- * 解答之書原版查詢指令
+ * 解答之書原版查詢指令（純淨卡片輸出，不附帶下方快捷選單按鈕）
  * @param {Object} message - Telegram 訊息對象
  * @param {string} command - 指令名稱
  * @param {string} subcommand - 子指令參數
@@ -1322,6 +1322,18 @@ export async function commandAnswerBook(message, command, subcommand, context) {
  */
 export async function commandAnswerBookOriginal(message, command, subcommand, context) {
   const url = 'https://answerbook.david888.com/answersOriginal?lang=zh-TW';
+  const sendAnswerCard = (answerText) => {
+    if (context) {
+      if (!context.CURRENT_CHAT_CONTEXT) {
+        context.CURRENT_CHAT_CONTEXT = {};
+      }
+      context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
+      context.CURRENT_CHAT_CONTEXT.reply_markup = null;
+    }
+    const card = formatAnswerBookCard(answerText, (subcommand || '').trim());
+    return sendMessageToTelegramWithContext(context)(card);
+  };
+
   try {
     const response = await fetch(url);
     const text = await response.text();
@@ -1330,9 +1342,7 @@ export async function commandAnswerBookOriginal(message, command, subcommand, co
       try {
         const data = JSON.parse(text);
         if (data.answer) {
-          setDivinationMenu(context);
-          const card = formatAnswerBookCard(data.answer, (subcommand || '').trim());
-          return sendMessageToTelegramWithContext(context)(card);
+          return sendAnswerCard(data.answer);
         } else {
           return sendMessageToTelegramWithContext(context)(`錯誤: 無法獲取解答之書的答案。`);
         }
@@ -1340,9 +1350,7 @@ export async function commandAnswerBookOriginal(message, command, subcommand, co
         return sendMessageToTelegramWithContext(context)(`錯誤: 無法解析JSON回應。回應內容: ${text}`);
       }
     } else {
-      setDivinationMenu(context);
-      const card = formatAnswerBookCard(text, (subcommand || '').trim());
-      return sendMessageToTelegramWithContext(context)(card);
+      return sendAnswerCard(text);
     }
   } catch (e) {
     return sendMessageToTelegramWithContext(context)(`錯誤: ${e.message}`);
