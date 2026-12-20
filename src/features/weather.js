@@ -3,14 +3,14 @@
  * 天氣查詢功能
  */
 
+import { ENV, WORKER_ENV } from '../config/env.js';
 import {
   sendMessageToTelegramWithContext,
   sendRichMessageWithContext,
-  buildInlineKeyboard,
-  answerCallbackQuery
+  buildInlineKeyboard
 } from '../telegram/telegram.js';
 import { buildRichTable } from '../telegram/rich.js';
-import { escape } from '../utils/md2tgmd.js';
+import { escape, getStringDisplayWidth, padCellVisual } from '../utils/md2tgmd.js';
 
 // 預設的快捷城市列表
 const QUICK_CITIES = [
@@ -99,18 +99,11 @@ export function translateWindDir(dir) {
 }
 
 export function getVisualWidth(str) {
-  let w = 0;
-  for (const ch of String(str || '')) {
-    w += ch.charCodeAt(0) > 255 ? 2 : 1;
-  }
-  return w;
+  return getStringDisplayWidth(String(str || ''));
 }
 
 export function padEndVisual(str, targetWidth) {
-  const s = String(str || '');
-  const currentWidth = getVisualWidth(s);
-  if (currentWidth >= targetWidth) return s;
-  return s + ' '.repeat(targetWidth - currentWidth);
+  return padCellVisual(String(str || ''), targetWidth, 'left');
 }
 
 /**
@@ -398,16 +391,36 @@ export function formatWeatherAlertCard(data) {
  * @param {Object} context - 上下文對象
  */
 export async function commandWeatherAlert(message, command, subcommand, context) {
-  const url = 'https://opendata.cwa.gov.tw/api/v1/rest/datastore/W-C0033-001?Authorization=CWA-AFB7BD45-6D32-4CA4-B619-D8BBC81B1ABA&format=JSON';
+  const cwaKey =
+    context?.env?.CWA_API_KEY ||
+    context?.env?.cwaapiKey ||
+    WORKER_ENV?.CWA_API_KEY ||
+    WORKER_ENV?.cwaapiKey ||
+    ENV.USER_CONFIG?.CWA_API_KEY ||
+    ENV.USER_CONFIG?.cwaapiKey ||
+    '';
+
+  if (context && context.CURRENT_CHAT_CONTEXT) {
+    context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
+  }
+  setWeatherAlertMenu(context);
+
+  if (!cwaKey) {
+    return sendMessageToTelegramWithContext(context)(
+      `<b>⚠️ 台灣即時天氣特報</b>\n\n<pre><code>尚未設定中央氣象署 API 金鑰 (CWA_API_KEY / cwaapiKey)</code></pre>`
+    );
+  }
+
+  const url = `https://opendata.cwa.gov.tw/api/v1/rest/datastore/W-C0033-001?Authorization=${encodeURIComponent(cwaKey)}&format=JSON`;
 
   try {
-    const response = await fetch(url);
-    const text = await response.text();
-
-    if (context && context.CURRENT_CHAT_CONTEXT) {
-      context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
+    const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    if (!response.ok) {
+      return sendMessageToTelegramWithContext(context)(
+        `<b>⚠️ 台灣即時天氣特報</b>\n\n<pre><code>中央氣象署 API 回應異常 (HTTP ${response.status})</code></pre>`
+      );
     }
-    setWeatherAlertMenu(context);
+    const text = (await response.text()).trim();
 
     // 檢查回應是否為有效的 JSON 格式
     if (text.startsWith('{') && text.endsWith('}')) {

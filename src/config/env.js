@@ -189,8 +189,8 @@ export class Environment {
   TELEGRAM_API_DOMAIN = "https://api.telegram.org";
   // 允许访问的Telegram Token， 设置时以逗号分隔
   TELEGRAM_AVAILABLE_TOKENS = [];
-  // 默认消息模式
-  DEFAULT_PARSE_MODE = "Markdown";
+  // 默认消息模式（全面統一為 Telegram HTML）
+  DEFAULT_PARSE_MODE = "HTML";
   // 最小stream模式消息间隔，预设 1000ms 避免触发 Telegram 429 速率限制
   TELEGRAM_MIN_STREAM_INTERVAL = 1000;
   // 图片尺寸偏移 0为第一位，-1为最后一位, 越靠后的图片越大。PS: 图片过大可能导致token消耗过多，或者workers超时或内存不足
@@ -245,7 +245,9 @@ export class Environment {
     "WIKI_API_PASSWORD",
     "GOOGLE_SHEETS_SERVICE_ACCOUNT",
     "CLOUDFLARE_TOKEN",
-    "CLOUDFLARE_ACCOUNT_ID"
+    "CLOUDFLARE_ACCOUNT_ID",
+    "CWA_API_KEY",
+    "cwaapiKey"
   ];
   // -- 群组相关 --
   //
@@ -379,7 +381,7 @@ const ENV_TYPES = {
   WIKI_API_PASSWORD: "string"
 };
 
-const ENV_KEY_MAPPER = {
+export const ENV_KEY_MAPPER = {
   CHAT_MODEL: "OPENAI_CHAT_MODEL",
   API_KEY: "OPENAI_API_KEY",
   WORKERS_AI_MODEL: "WORKERS_CHAT_MODEL"

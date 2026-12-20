@@ -34,13 +34,13 @@ import { handleA2ARequest, handleAgentDiscovery } from './features/a2a.js';
 // ===== 工具模組 =====
 import { Router } from './utils/router.js';
 import {
-  errorToString,
   renderHTML,
   makeResponse200,
   buildKeyNotFoundHTML,
   escapeHTML,
   footer,
-  initLink
+  initLink,
+  timingSafeEqual
 } from './utils/utils.js';
 
 // ===== i18n 多語言支援 =====
@@ -150,7 +150,15 @@ const i18nData = {
         clearenv: '清除所有使用者設定',
         version: '顯示版本資訊',
         system: '顯示系統狀態',
-        redo: '重新產生上一條回覆'
+        redo: '重新產生上一條回覆',
+        menu: '功能總覽選單導航',
+        memory: '查看個人長期記憶',
+        memoryclear: '清除個人長期記憶',
+        memoryglobal: '管理全域共享記憶',
+        soul: '切換人格 Soul',
+        voicereply: '設定語音回覆模式',
+        getid: '取得使用者 ID',
+        getgroupid: '取得群組 ID'
       },
       new: { new_chat_start: '新的對話已經開始' }
     }
@@ -205,7 +213,15 @@ const i18nData = {
         clearenv: 'Clear all user settings',
         version: 'Show version info',
         system: 'Show system status',
-        redo: 'Regenerate last response'
+        redo: 'Regenerate last response',
+        menu: 'Open quick navigation menu',
+        memory: 'View personal long-term memory',
+        memoryclear: 'Clear personal long-term memory',
+        memoryglobal: 'Manage global shared memory',
+        soul: 'Switch Soul persona',
+        voicereply: 'Configure voice reply mode',
+        getid: 'Get user ID',
+        getgroupid: 'Get group ID'
       },
       new: { new_chat_start: 'A new conversation has started' }
     }
@@ -224,39 +240,53 @@ function i18n(lang) {
 /**
  * 默認首頁 - 顯示部署狀態和 Webhook 綁定連結
  */
+const HTML_HEADERS = {
+  'Content-Type': 'text/html; charset=utf-8',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'same-origin',
+  'X-Frame-Options': 'DENY'
+};
+
 async function defaultIndexAction() {
   const HTML = renderHTML(`
     <h1>Telegram-Bot-Workers</h1>
-    <br/>
-    <p>Deployed Successfully!</p>
-    <p>Version (ts:${ENV.BUILD_TIMESTAMP},sha:${ENV.BUILD_VERSION})</p>
-    <br/>
-    <p>You must <strong><a href="${initLink}"> >>>>> click here <<<<< </a></strong> to bind the webhook.</p>
-    <br/>
-    <p>After binding the webhook, you can use the following commands to control the bot:</p>
-    ${commandsDocument().map((item) => `<p><strong>${item.command}</strong> - ${item.description}</p>`).join("")}
-    <br/>
-    <p>You can get bot information by visiting the following URL:</p>
-    <p><strong>/telegram/:token/bot</strong> - Get bot information</p>
+    <p>Deployed successfully.</p>
+    <p>Version: <code>ts:${escapeHTML(ENV.BUILD_TIMESTAMP)}, sha:${escapeHTML(ENV.BUILD_VERSION)}</code></p>
+    <p><a href="${escapeHTML(initLink)}">Open webhook initialization page</a></p>
+    <h2>Available Commands</h2>
+    ${commandsDocument().map((item) => `<p><strong>${escapeHTML(item.command)}</strong> - ${escapeHTML(item.description || '')}</p>`).join("")}
+    ${(ENV.DEV_MODE || ENV.DEBUG_MODE) ? `<p>Debug endpoint: <code>/telegram/:token/bot</code> (requires valid configured bot token)</p>` : ""}
     ${footer}
   `);
-  return new Response(HTML, { status: 200, headers: { 'Content-Type': 'text/html' } });
+  return new Response(HTML, { status: 200, headers: HTML_HEADERS });
 }
 
 /**
  * 綁定 Webhook - 自動為所有 Bot 設定 Webhook 和指令
  */
 async function bindWebHookAction(request) {
-  const initSecret = WORKER_ENV?.INIT_SECRET || ENV.INIT_SECRET || ENV.USER_CONFIG?.INIT_SECRET;
-  if (initSecret) {
-    const urlObj = new URL(request.url);
-    const authKey = request.headers.get('X-Init-Secret') || urlObj.searchParams.get('secret');
-    if (authKey !== initSecret) {
-      return new Response('Unauthorized: Invalid or missing initialization secret', { status: 401 });
+  const origin = request.headers.get('Origin');
+  if (origin) {
+    try {
+      if (new URL(origin).origin !== new URL(request.url).origin) {
+        return new Response('Forbidden: Cross-origin request rejected', { status: 403 });
+      }
+    } catch {
+      return new Response('Forbidden: Invalid Origin header', { status: 403 });
     }
   }
 
   const form = await request.formData().catch(() => null);
+  const initSecret = WORKER_ENV?.INIT_SECRET || ENV.INIT_SECRET || ENV.USER_CONFIG?.INIT_SECRET;
+  if (initSecret) {
+    const authHeader = request.headers.get('Authorization') || '';
+    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const authKey = request.headers.get('X-Init-Secret') || bearer || String(form?.get('secret') || '');
+    if (!timingSafeEqual(authKey, String(initSecret))) {
+      return new Response('Unauthorized: Invalid or missing initialization secret', { status: 401 });
+    }
+  }
+
   if (form?.get('confirm') !== 'update') {
     return new Response('Confirmation required', { status: 400 });
   }
@@ -264,13 +294,14 @@ async function bindWebHookAction(request) {
   const result = {};
   const domain = new URL(request.url).host;
   const hookMode = API_GUARD ? "safehook" : "webhook";
+  const webhookSecret = WORKER_ENV?.TELEGRAM_WEBHOOK_SECRET || ENV.TELEGRAM_WEBHOOK_SECRET || null;
 
   for (const token of ENV.TELEGRAM_AVAILABLE_TOKENS) {
     const url = `https://${domain}/telegram/${token.trim()}/${hookMode}`;
     const id = token.split(":")[0];
     result[id] = {
-      webhook: await bindTelegramWebHook(token, url).catch((e) => errorToString(e)),
-      command: await bindCommandForTelegram(token).catch((e) => errorToString(e))
+      webhook: await bindTelegramWebHook(token, url, webhookSecret).catch((e) => ({ ok: false, error: e?.message || 'Webhook bind failed' })),
+      command: await bindCommandForTelegram(token).catch((e) => ({ ok: false, error: e?.message || 'Command bind failed' }))
     };
   }
 
@@ -279,37 +310,47 @@ async function bindWebHookAction(request) {
     <h2>${escapeHTML(domain)}</h2>
     ${ENV.TELEGRAM_AVAILABLE_TOKENS.length === 0 ? buildKeyNotFoundHTML("TELEGRAM_AVAILABLE_TOKENS") : ""}
     ${Object.keys(result).map((id) => `
-        <br/>
-        <h4>Bot ID: ${escapeHTML(id)}</h4>
-        <p style="color: ${result[id].webhook?.ok ? "green" : "red"}">Webhook: ${escapeHTML(JSON.stringify(result[id].webhook))}</p>
-        <p style="color: ${result[id].command?.ok ? "green" : "red"}">Command: ${escapeHTML(JSON.stringify(result[id].command))}</p>
+        <h3>Bot ID: ${escapeHTML(id)}</h3>
+        <p class="${result[id].webhook?.ok ? "status-ok" : "status-err"}">Webhook:</p>
+        <pre><code>${escapeHTML(JSON.stringify(result[id].webhook, null, 2))}</code></pre>
+        <p class="${result[id].command?.ok ? "status-ok" : "status-err"}">Command:</p>
+        <pre><code>${escapeHTML(JSON.stringify(result[id].command, null, 2))}</code></pre>
         `).join("")}
     ${footer}
   `);
-  return new Response(HTML, { status: 200, headers: { 'Content-Type': 'text/html' } });
+  return new Response(HTML, { status: 200, headers: HTML_HEADERS });
 }
 
 /**
  * 顯示初始化確認頁。GET 不得修改 Telegram 設定。
  */
 async function bindWebHookConfirmationAction() {
+  const initSecret = WORKER_ENV?.INIT_SECRET || ENV.INIT_SECRET || ENV.USER_CONFIG?.INIT_SECRET;
+  const secretField = initSecret
+    ? `<label for="init-secret">Initialization secret</label><input id="init-secret" type="password" name="secret" autocomplete="off" required>`
+    : '';
   const HTML = renderHTML(`
     <h1>Telegram-Bot-Workers</h1>
     <h2>Update Telegram webhook and command menu</h2>
-    <p>This action updates all bots configured in this Worker.</p>
+    <p>This action updates ${ENV.TELEGRAM_AVAILABLE_TOKENS.length} configured bot(s) in this Worker.</p>
     <form method="post" action="/init">
       <input type="hidden" name="confirm" value="update">
-      <button type="submit">Submit</button>
+      ${secretField}
+      <div><button type="submit">Update Webhooks &amp; Commands</button></div>
     </form>
     ${footer}
   `);
-  return new Response(HTML, { status: 200, headers: { 'Content-Type': 'text/html' } });
+  return new Response(HTML, { status: 200, headers: HTML_HEADERS });
 }
 
 /**
- * 載入 Bot 資訊 - 顯示所有 Bot 的詳細資訊
+ * 載入 Bot 資訊 - 顯示指定且已註冊 Bot 的資訊
  */
-async function loadBotInfo() {
+async function loadBotInfo(request) {
+  const reqToken = request?.params?.token;
+  if (!reqToken || !ENV.TELEGRAM_AVAILABLE_TOKENS.some((t) => timingSafeEqual(t.trim(), reqToken.trim()))) {
+    return new Response('Unauthorized', { status: 401 });
+  }
   const result = {};
   for (const token of ENV.TELEGRAM_AVAILABLE_TOKENS) {
     const id = token.split(":")[0];
@@ -318,19 +359,17 @@ async function loadBotInfo() {
 
   const HTML = renderHTML(`
     <h1>Telegram-Bot-Workers</h1>
-    <br/>
-    <h4>Environment About Bot</h4>
+    <h2>Environment About Bot</h2>
     <p><strong>GROUP_CHAT_BOT_ENABLE:</strong> ${escapeHTML(ENV.GROUP_CHAT_BOT_ENABLE)}</p>
     <p><strong>GROUP_CHAT_BOT_SHARE_MODE:</strong> ${escapeHTML(ENV.GROUP_CHAT_BOT_SHARE_MODE)}</p>
     <p><strong>TELEGRAM_BOT_NAME:</strong> ${escapeHTML(ENV.TELEGRAM_BOT_NAME.join(","))}</p>
     ${Object.keys(result).map((id) => `
-        <br/>
-        <h4>Bot ID: ${escapeHTML(id)}</h4>
-        <p style="color: ${result[id].ok ? "green" : "red"}">${escapeHTML(JSON.stringify(result[id]))}</p>
+        <h3>Bot ID: ${escapeHTML(id)}</h3>
+        <pre class="${result[id].ok ? "status-ok" : "status-err"}"><code>${escapeHTML(JSON.stringify(result[id], null, 2))}</code></pre>
         `).join("")}
     ${footer}
   `);
-  return new Response(HTML, { status: 200, headers: { 'Content-Type': 'text/html' } });
+  return new Response(HTML, { status: 200, headers: HTML_HEADERS });
 }
 
 /**
@@ -338,12 +377,22 @@ async function loadBotInfo() {
  */
 async function telegramWebhook(request) {
   try {
+    const webhookSecret = WORKER_ENV?.TELEGRAM_WEBHOOK_SECRET || ENV.TELEGRAM_WEBHOOK_SECRET || null;
+    if (webhookSecret) {
+      const provided = request.headers.get('X-Telegram-Bot-Api-Secret-Token') || '';
+      if (!timingSafeEqual(provided, String(webhookSecret))) {
+        return new Response('Unauthorized', { status: 401 });
+      }
+    }
     const { token } = request.params;
     const body = await request.json();
     return makeResponse200(await handleMessage(token, body));
   } catch (e) {
     console.error('Telegram webhook error:', e);
-    return new Response(errorToString(e), { status: 200 });
+    return new Response(JSON.stringify({ ok: false, error: 'Internal webhook error' }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' }
+    });
   }
 }
 
@@ -362,7 +411,10 @@ async function telegramSafeHook(request) {
     return makeResponse200(await API_GUARD.fetch(request));
   } catch (e) {
     console.error('Telegram safehook error:', e);
-    return new Response(errorToString(e), { status: 200 });
+    return new Response(JSON.stringify({ ok: false, error: 'Internal safehook error' }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' }
+    });
   }
 }
 
@@ -382,9 +434,34 @@ async function handleRequest(request) {
   // A2A 協議路由
   router.post('/a2a', handleA2ARequest);
   router.get('/.well-known/agent.json', handleAgentDiscovery);
-  router.all('/a2ahub/poll', async (req) => {
+  router.post('/a2ahub/poll', async (req) => {
+    const activeEnv = WORKER_ENV || ENV;
+    const expectedKeys = [
+      activeEnv?.A2A888_HUB_SHARED_KEY,
+      activeEnv?.A2A_SECRET,
+      activeEnv?.A2A888_AGENT_TOKEN,
+      ENV.USER_CONFIG?.A2A888_HUB_SHARED_KEY,
+      ENV.USER_CONFIG?.A2A_SECRET,
+      ENV.USER_CONFIG?.A2A888_AGENT_TOKEN
+    ].filter((k) => typeof k === 'string' && k.length > 0);
+    if (expectedKeys.length === 0) {
+      return new Response(JSON.stringify({ ok: false, error: 'Poll authentication secret is not configured' }), {
+        status: 503,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+    const hubKey = req.headers.get('X-Hub-Key') || '';
+    const authHeader = req.headers.get('Authorization') || '';
+    const bearer = authHeader.replace(/^Bearer\s+/i, '').trim();
+    const authorized = expectedKeys.some((k) => timingSafeEqual(hubKey, k) || timingSafeEqual(bearer, k));
+    if (!authorized) {
+      return new Response(JSON.stringify({ ok: false, error: 'Unauthorized' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
     const { processHubInbox } = await import('./features/a2a888-hub.js');
-    const result = await processHubInbox(WORKER_ENV || ENV);
+    const result = await processHubInbox(activeEnv);
     return new Response(JSON.stringify({ ok: true, result }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' }

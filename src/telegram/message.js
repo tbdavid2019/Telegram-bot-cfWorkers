@@ -11,7 +11,7 @@ import { uploadImageToTelegraph } from '../utils/image.js';
 import { recordUserActivity } from '../utils/stats.js';
 
 // 從環境變數和常數模組引入
-import { ENV, DATABASE, CONST } from '../config/env.js';
+import { ENV, DATABASE, CONST, EXECUTION_CTX } from '../config/env.js';
 
 /**
  * 初始化聊天上下文
@@ -25,8 +25,11 @@ export async function msgInitChatContext(message, context) {
  * 記錄使用者統計（在初始化後執行）
  */
 export async function msgRecordStats(message, context) {
-  // 非同步記錄，不阻塞主流程
-  recordUserActivity(context).catch(e => console.error('Stats error:', e));
+  // 非同步記錄並交由 Workers ctx.waitUntil 保護，避免回應返回後 KV 寫入被中斷
+  const task = recordUserActivity(context).catch(e => console.error('Stats error:', e));
+  if (EXECUTION_CTX && typeof EXECUTION_CTX.waitUntil === 'function') {
+    EXECUTION_CTX.waitUntil(task);
+  }
   return null;
 }
 

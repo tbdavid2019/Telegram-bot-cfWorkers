@@ -413,7 +413,7 @@ export function getStringDisplayWidth(str) {
  * @param {'left'|'center'|'right'} [align='left']
  * @returns {string}
  */
-function padCellVisual(text, targetWidth, align = 'left') {
+export function padCellVisual(text, targetWidth, align = 'left') {
   const currentWidth = getStringDisplayWidth(text);
   const diff = Math.max(0, targetWidth - currentWidth);
   if (diff === 0) return text;
@@ -473,6 +473,16 @@ export function formatTableAsAsciiBox(table) {
     const rWidths = normalizedRows.map((r) => getStringDisplayWidth(r[c]));
     const maxW = Math.max(1, hWidth, ...rWidths);
     colWidths.push(maxW);
+  }
+
+  // 行動裝置寬度防護：超過 4 欄或總框線寬度 > 42 時自動改用條列式 HTML，避免手機版折行破版
+  const totalBoxWidth = colWidths.reduce((sum, w) => sum + w + 3, 1);
+  if (colCount > 4 || totalBoxWidth > 42) {
+    return formatTableAsBulletList({
+      caption: table.caption,
+      headers: normalizedHeaders,
+      rows: normalizedRows
+    });
   }
 
   const boxLines = [];
@@ -619,6 +629,7 @@ export function markdownToTelegramHtml(markdown) {
 
   // 2. 保留行內 Code (`...`)
   const inlineCodes = [];
+  const inlineCodeRaw = [];
   text = text.replace(/`([^`\n]+)`/g, (match, code) => {
     const placeholder = `\x00IC${inlineCodes.length}\x00`;
     const escapedCode = code
@@ -626,10 +637,12 @@ export function markdownToTelegramHtml(markdown) {
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");
     inlineCodes.push(`<code>${escapedCode}</code>`);
+    inlineCodeRaw.push(code);
     return placeholder;
   });
 
   // 3. 處理 GFM Markdown 表格轉換為 Telegram HTML 格式
+  // 先還原表格內的行內 code 佔位符為純文字，避免破壞欄寬計算或在 <pre><code> 內嵌套 <code>
   const tables = parseMarkdownTables(text);
   const tablePlaceholders = [];
   if (tables.length > 0) {
@@ -638,7 +651,14 @@ export function markdownToTelegramHtml(markdown) {
     for (let k = 0; k < tables.length; k++) {
       const tb = tables[k];
       const ph = `\x00TB${tablePlaceholders.length}\x00`;
-      const htmlTable = formatMarkdownTableToHtml(tb);
+      const restoreRaw = (val) => String(val ?? '').replace(/\x00IC(\d+)\x00/g, (_, idx) => inlineCodeRaw[Number(idx)] ?? '');
+      const cleanTable = {
+        ...tb,
+        caption: tb.caption ? restoreRaw(tb.caption) : tb.caption,
+        headers: (tb.headers || []).map(restoreRaw),
+        rows: (tb.rows || []).map((r) => (Array.isArray(r) ? r : [r]).map(restoreRaw))
+      };
+      const htmlTable = formatMarkdownTableToHtml(cleanTable);
       tablePlaceholders.push(htmlTable);
 
       const idx = text.indexOf(tb.raw, lastIndex);

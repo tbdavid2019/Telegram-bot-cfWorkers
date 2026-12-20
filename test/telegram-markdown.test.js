@@ -168,12 +168,10 @@ describe('Telegram Markdown / HTML Rendering', () => {
       assert.ok(!html.includes('| :--- |'), '不應殘留對齊語法');
       // 驗證標題保留
       assert.match(html, /<b>臺北市未來一週天氣預報<\/b>/);
-      // 驗證真實方框格線與對齊排版
-      assert.match(html, /<pre><code>┌/);
-      assert.match(html, /│\s*週三 03\/12\s*│\s*陰有局部短暫陣雨\s*│/);
-      assert.match(html, /│\s*週四 03\/13\s*│\s*多雲時晴\s*│/);
-      assert.match(html, /│\s*週五 03\/14\s*│\s*多雲午後短暫雷陣雨\s*│/);
-      assert.match(html, /└.*┘<\/code><\/pre>/);
+      // 5 欄寬表在行動版自動降級為條列式 HTML，避免框線折行破版
+      assert.match(html, /• <b>週三 03\/12<\/b> \| <b>天氣狀況:<\/b> 陰有局部短暫陣雨/);
+      assert.match(html, /• <b>週四 03\/13<\/b> \| <b>天氣狀況:<\/b> 多雲時晴/);
+      assert.match(html, /• <b>週五 03\/14<\/b> \| <b>天氣狀況:<\/b> 多雲午後短暫雷陣雨/);
 
       // 驗證相容備援之條列格式
       const bulletList = formatTableAsBulletList(tables[0]);
@@ -246,12 +244,12 @@ describe('Telegram Markdown / HTML Rendering', () => {
       assert.equal(result.blocks[0].caption, '股票清單');
       assert.equal(result.blocks[0].cells.length, 2);
       assert.deepEqual(result.blocks[0].cells[0], [
-        { text: '代碼', is_header: true, align: 'left' },
-        { text: '名稱', is_header: true, align: 'left' }
+        { text: '代碼', is_header: true, align: 'left', valign: 'middle' },
+        { text: '名稱', is_header: true, align: 'left', valign: 'middle' }
       ]);
       assert.deepEqual(result.blocks[0].cells[1], [
-        { text: '2330', align: 'left' },
-        { text: '台積電', align: 'left' }
+        { text: '2330', align: 'left', valign: 'middle' },
+        { text: '台積電', align: 'left', valign: 'middle' }
       ]);
 
       assert.ok(result.text.includes('文字說明段落一'));

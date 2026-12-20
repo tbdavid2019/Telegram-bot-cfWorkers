@@ -128,8 +128,7 @@ export async function sendRichMessage(richMessagePayload, token, context, fallba
 
   const body = {
     chat_id: chatContext.chat_id,
-    rich_message: { blocks },
-    rich_blocks: JSON.stringify(blocks)
+    rich_message: { blocks }
   };
 
   if (chatContext.reply_markup) {
@@ -173,8 +172,9 @@ export async function sendRichMessage(richMessagePayload, token, context, fallba
     }
   }
 
+  const endpoint = chatContext.message_id ? 'editMessageText' : 'sendRichMessage';
   return await fetch(
-    `${ENV.TELEGRAM_API_DOMAIN}/bot${token}/sendRichMessage`,
+    `${ENV.TELEGRAM_API_DOMAIN}/bot${token}/${endpoint}`,
     {
       method: "POST",
       headers: {
@@ -324,7 +324,7 @@ export function sendRichMessageWithContext(context) {
 export async function sendWidget(widgetPayload, token, context) {
   const chatContext = { ...(context || {}) };
   const payloadObj = typeof widgetPayload === 'string'
-    ? { widget: widgetPayload }
+    ? { html: widgetPayload }
     : (widgetPayload && typeof widgetPayload === 'object' ? widgetPayload : {});
 
   const body = {
@@ -699,19 +699,34 @@ export async function answerCallbackQuery(token, callbackQueryId, text = null) {
   if (text) {
     body.text = text;
   }
-  return await fetch(
-    `${ENV.TELEGRAM_API_DOMAIN}/bot${token}/answerCallbackQuery`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body)
+  try {
+    const res = await fetch(
+      `${ENV.TELEGRAM_API_DOMAIN}/bot${token}/answerCallbackQuery`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(8000)
+      }
+    );
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      console.warn('[Telegram] answerCallbackQuery failed:', res.status, data?.description);
     }
-  ).then((res) => res.json());
+    return data || { ok: res.ok };
+  } catch (err) {
+    console.warn('[Telegram] answerCallbackQuery error:', err?.message);
+    return { ok: false, description: err?.message };
+  }
 }
 
 // ========== Webhook ==========
 
-export async function bindTelegramWebHook(token, url) {
+export async function bindTelegramWebHook(token, url, secretToken = null) {
+  const payload = { url };
+  if (secretToken && typeof secretToken === 'string') {
+    payload.secret_token = secretToken;
+  }
   return await fetch(
     `${ENV.TELEGRAM_API_DOMAIN}/bot${token}/setWebhook`,
     {
@@ -719,7 +734,7 @@ export async function bindTelegramWebHook(token, url) {
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ url })
+      body: JSON.stringify(payload)
     }
   ).then((res) => res.json());
 }

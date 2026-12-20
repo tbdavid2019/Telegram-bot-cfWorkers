@@ -119,16 +119,16 @@ test('commandFund formats ticker, calls API, and formats report correctly', asyn
     assert.equal(decisionTable.is_compact, true);
     assert.equal(decisionTable.caption, '🎯 投資委員會最終決策');
     assert.deepEqual(decisionTable.cells[0], [
-      { text: '標的', is_header: true },
-      { text: '建議動作', is_header: true },
-      { text: '決策信心度', is_header: true },
-      { text: '建議股數', is_header: true }
+      { text: '標的', is_header: true, align: 'left', valign: 'middle' },
+      { text: '建議動作', is_header: true, align: 'left', valign: 'middle' },
+      { text: '決策信心度', is_header: true, align: 'left', valign: 'middle' },
+      { text: '建議股數', is_header: true, align: 'left', valign: 'middle' }
     ]);
     assert.deepEqual(decisionTable.cells[1], [
-      { text: 'NVDA' },
-      { text: '🔴 做空 (SHORT)' },
-      { text: '90%' },
-      { text: '469 股' }
+      { text: 'NVDA', align: 'left', valign: 'middle' },
+      { text: '🔴 做空 (SHORT)', align: 'left', valign: 'middle' },
+      { text: '90%', align: 'left', valign: 'middle' },
+      { text: '469 股', align: 'left', valign: 'middle' }
     ]);
 
     // 傳奇投資大師評級表格
@@ -137,10 +137,10 @@ test('commandFund formats ticker, calls API, and formats report correctly', asyn
     assert.equal(analystTable.is_compact, true);
     assert.equal(analystTable.caption, '👥 傳奇投資大師評級');
     assert.deepEqual(analystTable.cells[0], [
-      { text: '標的', is_header: true },
-      { text: '大師 / 分析師', is_header: true },
-      { text: '獨立評級', is_header: true },
-      { text: '信心度', is_header: true }
+      { text: '標的', is_header: true, align: 'left', valign: 'middle' },
+      { text: '大師 / 分析師', is_header: true, align: 'left', valign: 'middle' },
+      { text: '獨立評級', is_header: true, align: 'left', valign: 'middle' },
+      { text: '信心度', is_header: true, align: 'left', valign: 'middle' }
     ]);
   } finally {
     globalThis.fetch = originalFetch;

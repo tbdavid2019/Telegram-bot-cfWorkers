@@ -2,6 +2,31 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.19.0] - 2026-12-20
+
+### Security
+- 移除 `src/features/weather.js` 硬編碼之中央氣象署 API 金鑰（`CWA_API_KEY` / `cwaapiKey`），改由環境變數或 Secret 注入並在未設定時優雅提示，同時將該金鑰鍵名加入 `LOCK_USER_CONFIG_KEYS`。
+- 移除 `src/features/voice.js` `getASRConfig()` 中直接輸出 `ASR_API_KEY` / `GROQ_API_KEY` / `OPENAI_API_KEY` 原文與前後綴之除錯日誌，僅保留布林存在狀態與長度。
+- 修正 `src/features/image-gen.js` 本地 `trimUserConfig` 未過濾敏感金鑰的問題，改為重用 `src/telegram/context.js` 的安全版本並正確維護 `DEFINE_KEYS`。
+- 強化 `src/index.js`、`src/features/a2a.js` 與 `src/features/a2a888-hub.js` 驗證機制為 fail-closed：`/a2ahub/poll` 限制 `POST` 並強制驗證、`/a2a` 與 `/a2ahub/callback` 缺密鑰回 `503`、`POST /init` 增加 `Origin` 檢查與 `secret` 表單欄位、`telegramWebhook` 支援 `X-Telegram-Bot-Api-Secret-Token` 常數時間驗證、`loadBotInfo` 驗證 `:token`，並移除 HTTP 回應中的 stack trace。
+- 修正 `src/agent/openai.js` fallback profile 缺少自有金鑰時跨端點借用主 profile API key 的外洩風險，並防止 `profile.options` 覆蓋 `model`/`messages`/`stream`。
+- 將 `src/features/divination.js` `generateRandomPassword` 端點由明文 HTTP 升級為 HTTPS。
+
+### Fixed
+- 修復 4 處必現 `ReferenceError`：`src/telegram/rich.js` `tableToLegacyHtml()` 漏宣告 `parts`、`src/features/system.js` 未匯入 `ENV_KEY_MAPPER` 與覆寫無型別轉換的 `mergeEnvironment`、`src/telegram/commands.js` `executeCommand()` 缺 `getChatRoleWithContext` 匯入與 `DEV_MODE` 未定義 `commandAuthCheck.default`、`src/telegram/context.js` 未宣告 `SHARE_CONTEXT`。
+- 修復 `src/telegram/telegram.js` 與 `src/telegram/rich.js` Bot API 10.3/10.4 schema 問題：移除重複 `rich_blocks` 欄位、編輯訊息改走 `editMessageText`、表格 cell 補齊 `align`/`valign`、`buildRichButtons` 嚴格過濾 `style` 白名單並於 `disabled` 時清除 action 欄位與限制每列最多 8 按鈕、`sendWidget` 字串 payload 改用 `{ html }`、`answerCallbackQuery` 加上逾時與錯誤防護。
+- 修復 `src/agent/llm.js` 在 `sendRichMessage` 時將 `segments` 完整轉換為段落+表格+按鈕區塊以保留周圍本文，並修正 `ENABLE_VOICE_REPLY` 判斷與 `voice.js` `DEBUG_MODE` 布林型別比較。
+- 修復 `src/agent/command-invoker.js`：`cmd:` 按鈕加上 64-byte UTF-8 上限防護、`handleFollowUpCallback` 早退補呼叫 `answerCallbackQuery` 防止按鈕轉圈卡死。
+- 修復 `src/utils/md2tgmd.js`：修正表格內 `\x00ICn\x00` 佔位符順序（避免 `<pre><code>` 內嵌 `<code>`），超過 4 欄或總寬 > 42 的寬表自動降級為手機友善條列 HTML。
+- 修復 `src/features/weather.js` 重用 `md2tgmd.js` 寬度計算函式與檢查 CWA `response.ok` / `.trim()`；修復 `src/features/network.js` 空 `Answer` 防護；修復 `src/features/stock.js` `previousClose=0` 防護。
+- 修復 `src/index.js` 與 `src/utils/utils.js` HTML 管理頁：加上 `<!DOCTYPE html>`、`lang="zh-TW"`、語意化 `<main>`/`<footer>`、深淺色模式與 WCAG AA 對比度，全面 `escapeHTML` 防止 `/wiki <路徑>` 標籤被吃掉，並修正 `/init` `INIT_SECRET` 表單傳遞。
+
+### Changed
+- 全面統一預設訊息模式為 Telegram HTML（`ENV.DEFAULT_PARSE_MODE = "HTML"`），將 `src/features/box.js` 與 `src/features/wiki.js` 全數改寫為純淨 HTML 並移除 `escapeMarkdown()`；`src/agent/llm.js` 純文字回覆保留明確 `Markdown -> HTML` 轉換管線。
+- 移除 `commandSortList` 重複的 `/gps`；`commandGetHelp` 自動回退至 `commandHandlers[cmd].description` 並修正 `CUSTOM_COMMAND` 換行；補齊 `i18nData` 缺失的 8 組常用指令說明；`commandSystem` 補上 `escapeHTML` 與敏感鍵遮蔽；`setQimenMenu` 補齊 `HTML` 模式與「返回選單」按鈕。
+- 清理已追蹤之廢棄檔案（0-byte `src/features/a2a-client.js`、`src/features/google-sheets-budget-new.js`、`split_modules.py`、`check_sheets_access.js`、`setup.sh`），將 `package.json` `@a2a-js/sdk` 移至 `dependencies` 並更新版本為 `1.19.0`，修正 `wrangler.toml.example` 預設 `CHAT_COMPLETE_API_TIMEOUT` 與 `I_AM_A_GENEROUS_PERSON`，並同步修正 `openspec/changes/telegram-rich-messages/design.md` 漂移。
+- 修正 `src/utils/image.js` `IMAGE_CACHE.get(url)` 快取永遠 miss 問題、`src/agent/command-discovery.js` 移除不存在的 `/stocktw`/`/dict` 並補齊記憶/人格/系統類別、`src/features/scheduler.js` 將 `getUserMapping(env)` 移出迴圈避免重複查詢、`src/telegram/message.js` `msgRecordStats` 以 `EXECUTION_CTX.waitUntil()` 保護 KV 寫入，並清理本機 12 個 `.sync-conflict-*` 衝突檔。
+
 ## [1.18.2] - 2026-12-13
 
 ### Changed

@@ -121,7 +121,6 @@ export const commandSortList = [
   "/wt",            // 台灣地區天氣 (要加參數)
   "/ip",            // IP 查詢 (要加參數)
   "/dns",           // DNS 查詢 (要加參數)
-  "/gps",           // 附近地點查詢
   "/password",      // 隨機密碼
   "/soul",          // 切換人格 Soul
   "/model",         // 切換聊天模型
@@ -541,6 +540,7 @@ export async function executeCommand(command, message, subcommand, context) {
     const chatType = context?.SHARE_CONTEXT?.chatType || 'private';
     const roleList = handler.needAuth(chatType);
     if (roleList) {
+      const { getChatRoleWithContext } = await import('./telegram.js');
       const speakerId = context?.SHARE_CONTEXT?.speakerId || message?.from?.id;
       const chatRole = await getChatRoleWithContext(context)(speakerId);
       if (chatRole === null || !roleList.includes(chatRole)) {
@@ -558,8 +558,9 @@ export async function executeCommand(command, message, subcommand, context) {
  */
 export async function commandEcho(message, command, subcommand, context) {
   const { sendMessageToTelegramWithContext } = await import('./telegram.js');
+  const { escapeHTML } = await import('../utils/utils.js');
   let msg = "<pre>";
-  msg += JSON.stringify({ message }, null, 2);
+  msg += escapeHTML(JSON.stringify({ message }, null, 2));
   msg += "</pre>";
   context.CURRENT_CHAT_CONTEXT.parse_mode = "HTML";
   return sendMessageToTelegramWithContext(context)(msg);
@@ -581,7 +582,7 @@ export async function handleCommandMessage(message, context) {
       help: "[DEBUG ONLY] echo message",
       scopes: ["all_private_chats", "all_chat_administrators"],
       fn: commandEcho,
-      needAuth: commandAuthCheck.default
+      needAuth: (chatType) => chatType === "private" ? null : ["administrator", "creator"]
     };
   }
 

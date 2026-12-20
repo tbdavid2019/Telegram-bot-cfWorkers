@@ -192,14 +192,20 @@ export function removeCommandMarkers(answer) {
 export function generateInlineKeyboard(commands = [], suggestions = []) {
     const buttons = [];
 
-    // 1. 指令按鈕
+    // 1. 指令按鈕（強制檢查 Telegram 64-byte UTF-8 callback_data 上限）
+    const encoder = new TextEncoder();
     if (Array.isArray(commands)) {
         for (const { command, args } of commands) {
             const commandText = args ? `${command} ${args}` : command;
-            const buttonText = `🔹 ${commandText}`;
+            const callbackData = `cmd:${commandText}`;
+            if (encoder.encode(callbackData).length > 64) {
+                console.warn(`[Command Invoker] 跳過超過 64-byte 上限的指令按鈕: ${callbackData}`);
+                continue;
+            }
+            const buttonText = `🔹 ${truncateButtonText(commandText, 30)}`;
             buttons.push([{
                 text: buttonText,
-                callback_data: `cmd:${commandText}`
+                callback_data: callbackData
             }]);
         }
     }
@@ -348,6 +354,12 @@ export async function handleFollowUpCallback(callbackQuery, context) {
 
     if (!questionText) {
         console.warn(`⚠️ [Follow-up Callback] 無法從 reply_markup 提取問題文字: ${data}`);
+        const { answerCallbackQuery } = await import('../telegram/telegram.js');
+        await answerCallbackQuery(
+            context.SHARE_CONTEXT.currentBotToken,
+            callbackQuery.id,
+            '⚠️ 按鈕已失效，請重新發問'
+        );
         return;
     }
 

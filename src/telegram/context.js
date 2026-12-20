@@ -9,11 +9,11 @@ import { ENV, DATABASE, CONST, UserConfig, mergeEnvironment, WORKER_ENV } from '
  * 建立 Telegram Context
  */
 export async function createTelegramContext(message) {
-  const context = {
+  const shareContext = new ShareContext();
+  return {
     message,
-    ...SHARE_CONTEXT
+    SHARE_CONTEXT: shareContext
   };
-  return context;
 }
 
 /**

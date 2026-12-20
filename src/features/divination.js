@@ -1240,11 +1240,15 @@ function setQimenMenu(context) {
     if (!context.CURRENT_CHAT_CONTEXT) {
       context.CURRENT_CHAT_CONTEXT = {};
     }
+    context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
     context.CURRENT_CHAT_CONTEXT.reply_markup = buildInlineKeyboard([
       [
         { text: '🧭 奇門起局', callback_data: '/qi' },
         { text: '🌸 梅花易數', callback_data: '/mei' },
         { text: '📖 解答之書', callback_data: '/boa' }
+      ],
+      [
+        { text: '⬅️ 返回選單', callback_data: '/menu' }
       ]
     ]);
   }
@@ -1368,7 +1372,7 @@ export const commandOracle = commandTempleOracleJP;
  * @param {Object} context - 上下文對象
  */
 export async function generateRandomPassword(message, command, subcommand, context) {
-  const url = 'http://answerbook.david888.com/RandomPassword';
+  const url = 'https://answerbook.david888.com/RandomPassword';
 
   try {
     const response = await fetch(url);

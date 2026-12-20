@@ -7,7 +7,7 @@ The Telegram Bot runs serverless in Cloudflare Workers under `nodejs_compat`. Te
 ## Goals / Non-Goals
 
 **Goals:**
-- Provide a clean, declarative block builder API (`createRichTable`, `createRichDetails`, `createRichButtons`, `createRichMap`) in `src/telegram/rich.js`.
+- Provide a clean, declarative block builder API (`buildRichTable`, `buildRichButtons`, `buildRichParagraph`, `buildRichSectionHeading`, `buildRichPreformatted`, plus planned `buildRichDetails` / `buildRichMap`) in `src/telegram/rich.js`.
 - Deliver progressive enhancements across 3 distinct phases without breaking changes.
 - Implement resilient fallback: if `/sendRichMessage` fails with HTTP 400, automatically downgrade to standard `sendMessage` with 4,096-character safe paragraph chunking.
 - Implement distributed cancellation for `sendRichMessageDraft`: handle `stopped_message_generation` via `DATABASE` (KV) so cancellation succeeds across different Worker isolates, while strictly inhibiting model fallback chains upon user abort.
@@ -21,19 +21,18 @@ The Telegram Bot runs serverless in Cloudflare Workers under `nodejs_compat`. Te
 ## Decisions
 
 ### 1. Dedicated `src/telegram/rich.js` Builder Module
-- **Choice**: Create `src/telegram/rich.js` providing helper functions (`sendRichMessageWithContext`, `buildRichTable`, `buildRichDetails`, `buildRichButtons`, `buildRichMap`).
+- **Choice**: Create `src/telegram/rich.js` providing helper functions (`buildRichTable`, `buildRichButtons`, `buildRichParagraph`, `buildRichSectionHeading`, `buildRichPreformatted`, `tableToLegacyHtml`, `splitRichTextIntoLegacyChunks`, `extractRichBlocksFromMarkdown`), paired with `sendRichMessage` / `sendRichMessageWithContext` in `src/telegram/telegram.js`.
 - **Rationale**: Isolates Telegram API schema nuances, provides HTML escaping, validates max block constraints (500 blocks, 20 columns), and guarantees uniform fallback handling.
 - **Alternatives considered**: Manually handcrafting JSON in feature modules (error-prone, leads to duplicate error handling).
 
 ### 2. Dual-Mode Rendering with 32K-to-4K Chunked Fallback
-- **Choice**: Every rich builder function produces both the primary `InputRichBlock` representation and an equivalent plain/HTML text payload. If `/sendRichMessage` fails with HTTP 400 (legacy client or unsupported format), the system falls back to `sendMessage`, splitting content exceeding 4,096 characters by paragraph (and performing secondary character-limit chunking if a single paragraph exceeds 4,000 characters), while ensuring unclosed HTML tags are automatically closed per chunk using `fixUnclosedTags`.
+- **Choice**: Every rich builder function produces both the primary `InputRichBlock` representation and an equivalent plain/HTML text payload. If `/sendRichMessage` fails with HTTP 400 (legacy client or unsupported format), the system falls back to `sendMessage`, splitting content exceeding 4,000 characters by newline boundaries while ensuring unclosed HTML tags are automatically closed per chunk using `balanceTelegramHtmlTags` (`src/utils/md2tgmd.js`).
 - **Rationale**: Allows seamless presentation on modern clients while fully safeguarding legacy clients without dropping content or causing formatting parsing failures.
 - **Alternatives considered**: Truncating text at 4,096 characters (causes data loss).
 
 ### 3. Distributed Cancellation via Workers KV with Short TTL
 - **Choice**: When a private-chat streaming draft begins, assign a unique `draft_id = Date.now()`. When Telegram posts `stopped_message_generation` to `src/index.js`, write a key `cancel_signal:${chat_id}:${draft_id}` to `DATABASE` (Workers KV) with `expirationTtl: 60`. In the streaming worker loop (throttled at 800ms), check this key before dispatching each `sendRichMessageDraft`. If set, raise a distinct `UserAbortError` to abort both upstream fetch and downstream tool loops.
 - **Rationale**: In Cloudflare Workers, the webhook update hits a stateless isolate. Workers KV provides best-effort cross-isolate coordination without requiring heavyweight Durable Object infrastructure.
-- **Alternatives considered**: In-memory `Map` (fails completely in serverless multi-isolate setups).
 - **Alternatives considered**: In-memory `Map` (fails completely in serverless multi-isolate setups).
 
 ### 4. User Abort Invalidation of Model Fallback Chains

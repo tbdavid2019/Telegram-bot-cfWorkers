@@ -213,12 +213,12 @@ function formatUniversalStockData(meta, quote, originalCode, stockType) {
   const stockName = meta.longName || meta.shortName || meta.displayName || '';
   
   // 當前價格
-  const currentPrice = meta.regularMarketPrice || meta.previousClose;
-  const previousClose = meta.previousClose;
+  const currentPrice = meta.regularMarketPrice ?? meta.previousClose ?? 0;
+  const previousClose = meta.previousClose ?? 0;
   
-  // 計算漲跌
+  // 計算漲跌（防止 previousClose 為 0/NaN）
   const change = currentPrice - previousClose;
-  const changePercent = ((change / previousClose) * 100);
+  const changePercent = previousClose ? ((change / previousClose) * 100) : 0;
   
   // 今日開高低量
   const dayHigh = meta.regularMarketDayHigh || 'N/A';

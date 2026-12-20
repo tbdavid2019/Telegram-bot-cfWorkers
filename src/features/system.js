@@ -8,26 +8,7 @@ import { escapeHTML } from '../utils/utils.js';
 import { trimUserConfig } from '../telegram/context.js';
 
 // 從環境變數和配置引入
-import { ENV, DATABASE, CONST, CUSTOM_COMMAND, CUSTOM_COMMAND_DESCRIPTION } from '../config/env.js';
-
-// 導入 commandHandlers（延遲導入避免循環依賴）
-let commandHandlers = null;
-async function getCommandHandlers() {
-  if (!commandHandlers) {
-    const module = await import('../telegram/commands.js');
-    commandHandlers = module.commandHandlers;
-  }
-  return commandHandlers;
-}
-
-/**
- * 合併環境變數
- */
-function mergeEnvironment(target, source) {
-  for (const key in source) {
-    target[key] = source[key];
-  }
-}
+import { ENV, DATABASE, CUSTOM_COMMAND, CUSTOM_COMMAND_DESCRIPTION, ENV_KEY_MAPPER, mergeEnvironment } from '../config/env.js';
 
 /**
  * 取得當前聊天模型名稱
@@ -111,21 +92,23 @@ function currentImageModel(agentName, context) {
  * 只顯示 commandSortList 中的公開指令，不顯示系統級指令
  */
 export async function commandGetHelp(message, command, subcommand, context) {
-  // 動態導入 commandSortList 避免循環依賴
-  const { commandSortList } = await import('../telegram/commands.js');
+  // 動態導入 commandSortList / commandHandlers 避免循環依賴
+  const { commandSortList, commandHandlers } = await import('../telegram/commands.js');
 
   let helpMsg = ENV.I18N.command.help.summary + "\n";
 
-  // 只顯示 commandSortList 中的指令
-  helpMsg += commandSortList
-    .map((key) => `${key}：${ENV.I18N.command.help[key.substring(1)] || ''}`)
-    .join("\n");
+  // 只顯示 commandSortList 中的指令，缺少 i18n 時自動回退到 commandHandlers.description
+  const lines = commandSortList.map((key) => {
+    const desc = ENV.I18N.command.help[key.substring(1)] || commandHandlers?.[key]?.description || '';
+    return `${key}：${desc}`;
+  });
 
   // 加上自訂指令
-  helpMsg += Object.keys(CUSTOM_COMMAND || {})
+  const customLines = Object.keys(CUSTOM_COMMAND || {})
     .filter((key) => !!CUSTOM_COMMAND_DESCRIPTION[key])
-    .map((key) => `${key}：${CUSTOM_COMMAND_DESCRIPTION[key]}`)
-    .join("\n");
+    .map((key) => `${key}：${CUSTOM_COMMAND_DESCRIPTION[key]}`);
+
+  helpMsg += [...lines, ...customLines].join("\n");
 
   return sendMessageToTelegramWithContext(context)(helpMsg);
 }
@@ -209,7 +192,7 @@ export async function commandUpdateUserConfigs(message, command, subcommand, con
     context.USER_CONFIG.DEFINE_KEYS = Array.from(new Set(context.USER_CONFIG.DEFINE_KEYS));
     await DATABASE.put(
       context.SHARE_CONTEXT.configStoreKey,
-      JSON.stringify(trimUserConfig(trimUserConfig(context.USER_CONFIG)))
+      JSON.stringify(trimUserConfig(context.USER_CONFIG))
     );
     return sendMessageToTelegramWithContext(context)("Update user config success");
   } catch (e) {
@@ -335,7 +318,7 @@ export async function commandSystem(message, command, subcommand, context) {
 
   // AI 設定
   msg += `🤖 <b>AI 設定</b>\n`;
-  msg += `<pre>${JSON.stringify(agent, null, 2)}</pre>\n`;
+  msg += `<pre>${escapeHTML(JSON.stringify(agent, null, 2))}</pre>\n`;
 
   if (ENV.DEV_MODE) {
     const shareCtx = { ...context.SHARE_CONTEXT };
@@ -348,7 +331,8 @@ export async function commandSystem(message, command, subcommand, context) {
       'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_TOKEN', 'GOOGLE_API_KEY', 'OPENROUTER_API_KEY',
       'AIURL_API_KEY', 'XIAOMI_API_KEY', 'BEDROCK_API_KEY', 'GROQ_API_KEY', 'ASR_API_KEY', 'TTS_API_KEY',
       'OPENAI_IMAGE_API_KEY', 'GEMINI_IMAGE_API_KEY', 'BOX_API_TOKEN', 'WIKI_API_PASSWORD',
-      'GOOGLE_MAPS_API_KEY', 'GOOGLE_SHEETS_SERVICE_ACCOUNT', 'A2A_SECRET', 'INIT_SECRET'
+      'GOOGLE_MAPS_API_KEY', 'GOOGLE_SHEETS_SERVICE_ACCOUNT', 'A2A_SECRET', 'INIT_SECRET',
+      'A2A888_HUB_SHARED_KEY', 'A2A888_AGENT_TOKEN', 'CWA_API_KEY', 'cwaapiKey', 'TELEGRAM_WEBHOOK_SECRET'
     ];
     for (const key of sensitiveKeys) {
       if (maskedUserConfig[key]) {

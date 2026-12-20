@@ -752,19 +752,29 @@ export async function handleA2AHubCallback(request, env = null) {
   const activeEnv = env || WORKER_ENV || ENV;
   const creds = await ensureHubRegistration(activeEnv);
 
-  // 1. 驗證來源密鑰 (若有配置 A2A888_HUB_SHARED_KEY 或 A2A_SECRET)
-  if (creds.sharedKey) {
-    const hubKey = request.headers.get('X-Hub-Key') || request.headers.get('x-hub-key');
-    const authHeader = request.headers.get('Authorization') || '';
-    const bearerToken = authHeader.replace(/^Bearer\s+/i, '').trim();
-
-    if (hubKey !== creds.sharedKey && bearerToken !== creds.sharedKey && bearerToken !== creds.agentToken) {
-      console.warn('[A2A888 Callback] Unauthorized webhook request.');
-      return new Response(JSON.stringify({ ok: false, error: 'Unauthorized callback' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json' }
-      });
-    }
+  // 1. 驗證來源密鑰 (fail-closed: 至少需配置一組共享密鑰或 agent token)
+  const expectedSecrets = [creds.sharedKey, creds.agentToken, activeEnv?.A2A_SECRET].filter(
+    (s) => typeof s === 'string' && s.length > 0
+  );
+  if (expectedSecrets.length === 0) {
+    return new Response(JSON.stringify({ ok: false, error: 'Callback authentication secret is not configured' }), {
+      status: 503,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  }
+  const { timingSafeEqual } = await import('../utils/utils.js');
+  const hubKey = request.headers.get('X-Hub-Key') || request.headers.get('x-hub-key') || '';
+  const authHeader = request.headers.get('Authorization') || '';
+  const bearerToken = authHeader.replace(/^Bearer\s+/i, '').trim();
+  const isAuthorized = expectedSecrets.some(
+    (s) => timingSafeEqual(hubKey, s) || timingSafeEqual(bearerToken, s)
+  );
+  if (!isAuthorized) {
+    console.warn('[A2A888 Callback] Unauthorized webhook request.');
+    return new Response(JSON.stringify({ ok: false, error: 'Unauthorized callback' }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' }
+    });
   }
 
   // 2. 若為 GET 請求，視為輕量級觸發輪詢

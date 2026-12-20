@@ -31,6 +31,12 @@ function toCell(cell, isHeader = false) {
   if (isHeader) {
     cellObj.is_header = true;
   }
+  if (!cellObj.align) {
+    cellObj.align = 'left';
+  }
+  if (!cellObj.valign) {
+    cellObj.valign = 'middle';
+  }
   return cellObj;
 }
 
@@ -161,6 +167,7 @@ export function tableToLegacyHtml(tableInput = {}) {
     }
   }
 
+  const parts = [];
   if (caption !== undefined && caption !== null && String(caption).trim() !== '') {
     parts.push(`<b>${escapeHTML(String(caption).trim())}</b>`);
   }
@@ -362,26 +369,26 @@ export function buildRichButtons(buttons, options = {}) {
     const safeRow = Array.isArray(row) ? row : [row];
     const formattedRow = [];
     for (const btn of safeRow) {
+      if (formattedRow.length >= 8) break;
       if (!btn || typeof btn !== 'object') {
         const textVal = String(btn !== undefined && btn !== null ? btn : '');
         if (textVal) formattedRow.push({ text: textVal });
         continue;
       }
       const btnObj = { text: String(btn.text !== undefined && btn.text !== null ? btn.text : '') };
-      if (btn.callback_data !== undefined) btnObj.callback_data = String(btn.callback_data);
-      if (btn.url !== undefined) btnObj.url = String(btn.url);
       if (btn.style && ['primary', 'danger', 'success', 'link'].includes(btn.style)) {
         btnObj.style = btn.style;
-      } else if (btn.style && typeof btn.style === 'string') {
-        btnObj.style = btn.style;
       }
-      if (btn.web_app) btnObj.web_app = btn.web_app;
-      if (btn.copy_text) btnObj.copy_text = btn.copy_text;
-      if (btn.login_url) btnObj.login_url = btn.login_url;
-      if (btn.switch_inline_query !== undefined) btnObj.switch_inline_query = btn.switch_inline_query;
-      if (btn.switch_inline_query_current_chat !== undefined) btnObj.switch_inline_query_current_chat = btn.switch_inline_query_current_chat;
       if (btn.disabled) {
         btnObj.disabled = typeof btn.disabled === 'object' && btn.disabled !== null ? btn.disabled : {};
+      } else {
+        if (btn.callback_data !== undefined) btnObj.callback_data = String(btn.callback_data);
+        if (btn.url !== undefined) btnObj.url = String(btn.url);
+        if (btn.web_app) btnObj.web_app = btn.web_app;
+        if (btn.copy_text) btnObj.copy_text = btn.copy_text;
+        if (btn.login_url) btnObj.login_url = btn.login_url;
+        if (btn.switch_inline_query !== undefined) btnObj.switch_inline_query = btn.switch_inline_query;
+        if (btn.switch_inline_query_current_chat !== undefined) btnObj.switch_inline_query_current_chat = btn.switch_inline_query_current_chat;
       }
       formattedRow.push(btnObj);
     }

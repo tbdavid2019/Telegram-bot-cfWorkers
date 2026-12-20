@@ -6,6 +6,7 @@
 
 import { sendMessageToTelegramWithContext, sendChatActionToTelegramWithContext } from '../telegram/telegram.js';
 import { ENV } from '../config/env.js';
+import { escape } from '../utils/md2tgmd.js';
 import { getZonedDateString, resolveUserTimeZone } from '../utils/timezone.js';
 
 export const WIKI_DEFAULT_BASE = 'https://wiki.david888.com';
@@ -446,8 +447,8 @@ export async function commandWiki(message, command, subcommand, context) {
     const rest = trimmed.slice(7).trim();
     const spaceIdx = rest.indexOf(' ');
     if (spaceIdx === -1) {
-      context.CURRENT_CHAT_CONTEXT.parse_mode = 'Markdown';
-      return sendMessageToTelegramWithContext(context)('❌ 請指定要追加的路徑與內容，例如：\n`/wiki append report-2026 今日進度更新...`');
+      context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
+      return sendMessageToTelegramWithContext(context)('❌ 請指定要追加的路徑與內容，例如：\n<code>/wiki append report-2026 今日進度更新...</code>');
     }
     const slug = rest.slice(0, spaceIdx).trim();
     const content = rest.slice(spaceIdx + 1).trim();
@@ -455,15 +456,15 @@ export async function commandWiki(message, command, subcommand, context) {
     setTimeout(() => sendChatActionToTelegramWithContext(context)('typing').catch(console.error), 0);
     try {
       const pubRes = await publishWikiNote(slug, content, { append: true }, context);
-      let reply = `📝 *【David888 Wiki 內容追加成功】*\n\n`;
-      reply += `📌 **路徑**: \`${pubRes.path}\`\n`;
-      if (pubRes.shareUrl) reply += `🔗 **公開閱讀連結**: [點此開啟](${pubRes.shareUrl})\n`;
+      let reply = `📝 <b>【David888 Wiki 內容追加成功】</b>\n\n`;
+      reply += `📌 <b>路徑</b>: <code>${escape(pubRes.path)}</code>\n`;
+      if (pubRes.shareUrl) reply += `🔗 <b>公開閱讀連結</b>: <a href="${escapeAttr(pubRes.shareUrl)}">點此開啟</a>\n`;
 
-      context.CURRENT_CHAT_CONTEXT.parse_mode = 'Markdown';
+      context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
       return sendMessageToTelegramWithContext(context)(reply);
     } catch (e) {
-      context.CURRENT_CHAT_CONTEXT.parse_mode = 'Markdown';
-      return sendMessageToTelegramWithContext(context)(`❌ *Wiki 追加失敗*: ${escapeMarkdown(e.message)}`);
+      context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
+      return sendMessageToTelegramWithContext(context)(`❌ <b>Wiki 追加失敗</b>: ${escape(e.message)}`);
     }
   }
 
@@ -492,19 +493,19 @@ export async function commandWiki(message, command, subcommand, context) {
   try {
     const pubRes = await publishWikiNote(targetSlug, markdownToPublish, publishOptions, context);
 
-    let reply = `🚀 *【David888 Wiki 長文發布成功】*\n\n`;
-    reply += `📌 **頁面代稱**: \`${pubRes.path}\`\n`;
-    reply += `🎨 **主題風格**: \`${pubRes.theme}\`\n\n`;
-    reply += `🔗 **公開閱讀連結 (Share URL)**:\n[${pubRes.shareUrl}](${pubRes.shareUrl})\n\n`;
-    reply += `🎬 **2D 簡報模式**: [簡報播放](${pubRes.presentUrl})\n`;
-    reply += `📖 **電子書閱讀器**: [雙欄書籍模式](${pubRes.bookUrl})\n\n`;
-    reply += `_提示: 此頁面支援 [TOC] 自動目錄、Mermaid 圖表、高亮標籤與全域響應式排版。_`;
+    let reply = `🚀 <b>【David888 Wiki 長文發布成功】</b>\n\n`;
+    reply += `📌 <b>頁面代稱</b>: <code>${escape(pubRes.path)}</code>\n`;
+    reply += `🎨 <b>主題風格</b>: <code>${escape(pubRes.theme)}</code>\n\n`;
+    reply += `🔗 <b>公開閱讀連結 (Share URL)</b>:\n<a href="${escapeAttr(pubRes.shareUrl)}">${escape(pubRes.shareUrl)}</a>\n\n`;
+    reply += `🎬 <b>2D 簡報模式</b>: <a href="${escapeAttr(pubRes.presentUrl)}">簡報播放</a>\n`;
+    reply += `📖 <b>電子書閱讀器</b>: <a href="${escapeAttr(pubRes.bookUrl)}">雙欄書籍模式</a>\n\n`;
+    reply += `<i>提示: 此頁面支援 [TOC] 自動目錄、Mermaid 圖表、高亮標籤與全域響應式排版。</i>`;
 
-    context.CURRENT_CHAT_CONTEXT.parse_mode = 'Markdown';
+    context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
     return sendMessageToTelegramWithContext(context)(reply);
   } catch (e) {
-    context.CURRENT_CHAT_CONTEXT.parse_mode = 'Markdown';
-    return sendMessageToTelegramWithContext(context)(`❌ *Wiki 發布失敗*: ${escapeMarkdown(e.message)}`);
+    context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
+    return sendMessageToTelegramWithContext(context)(`❌ <b>Wiki 發布失敗</b>: ${escape(e.message)}`);
   }
 }
 
@@ -513,8 +514,8 @@ export async function commandWiki(message, command, subcommand, context) {
  */
 export async function commandWikiRead(message, command, subcommand, context) {
   if (!subcommand || subcommand.trim() === '') {
-    context.CURRENT_CHAT_CONTEXT.parse_mode = 'Markdown';
-    return sendMessageToTelegramWithContext(context)('💡 *請提供 Wiki 路徑或分享網址*，例如：\n`/wikiread test-agent-push` 或 `/wikiread https://wiki.david888.com/share/abc123`');
+    context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
+    return sendMessageToTelegramWithContext(context)('💡 <b>請提供 Wiki 路徑或分享網址</b>，例如：\n<code>/wikiread test-agent-push</code> 或 <code>/wikiread https://wiki.david888.com/share/abc123</code>');
   }
 
   const target = subcommand.trim();
@@ -522,36 +523,35 @@ export async function commandWikiRead(message, command, subcommand, context) {
 
   try {
     const readRes = await readWikiNote(target, {}, context);
-    let reply = `📖 *【David888 Wiki 內容】* \`${escapeMarkdown(readRes.pathOrShare)}\`\n\n`;
-    reply += readRes.markdown;
+    let reply = `📖 <b>【David888 Wiki 內容】</b> <code>${escape(readRes.pathOrShare)}</code>\n\n`;
+    reply += escape(readRes.markdown);
 
-    context.CURRENT_CHAT_CONTEXT.parse_mode = 'Markdown';
+    context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
     return sendMessageToTelegramWithContext(context)(reply);
   } catch (e) {
-    context.CURRENT_CHAT_CONTEXT.parse_mode = 'Markdown';
-    return sendMessageToTelegramWithContext(context)(`❌ *Wiki 讀取失敗*: ${escapeMarkdown(e.message)}`);
+    context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
+    return sendMessageToTelegramWithContext(context)(`❌ <b>Wiki 讀取失敗</b>: ${escape(e.message)}`);
   }
 }
 
 function sendWikiHelp(context) {
-  let helpMsg = `📘 *【David888 Wiki 發布與長文整理指南】*\n\n`;
-  helpMsg += `支援將長篇產品文件、整理報告、手冊教材一鍵發布至 \`wiki.david888.com\`！\n\n`;
-  helpMsg += `🔹 **使用指令**:\n`;
-  helpMsg += `• \`/wiki <路徑/標題> <長文Markdown>\` - 發布新文章\n`;
-  helpMsg += `• **回覆任何訊息** + \`/wiki [標題]\` - 直接將 Bot 回應或長對話轉存至 Wiki\n`;
-  helpMsg += `• \`/wiki read <路徑/分享網址>\` 或 \`/wikiread <路徑>\` - 讀取 Markdown 內容\n`;
-  helpMsg += `• \`/wiki append <路徑> <內容>\` - 追加內容至既有 Wiki\n\n`;
-  helpMsg += `✨ **強大特性支援**:\n`;
-  helpMsg += `• 📑 \`[TOC]\` - 自動生成深層導航目錄\n`;
-  helpMsg += `• 🎬 \`/present\` - 2D Slidev-Lite 簡報模式\n`;
-  helpMsg += `• 📖 \`/book\` - 雙欄電子書閱讀模式\n`;
+  let helpMsg = `📘 <b>【David888 Wiki 發布與長文整理指南】</b>\n\n`;
+  helpMsg += `支援將長篇產品文件、整理報告、手冊教材一鍵發布至 <code>wiki.david888.com</code>！\n\n`;
+  helpMsg += `🔹 <b>使用指令</b>:\n`;
+  helpMsg += `• <code>/wiki &lt;路徑/標題&gt; &lt;長文Markdown&gt;</code> - 發布新文章\n`;
+  helpMsg += `• <b>回覆任何訊息</b> + <code>/wiki [標題]</code> - 直接將 Bot 回應或長對話轉存至 Wiki\n`;
+  helpMsg += `• <code>/wiki read &lt;路徑/分享網址&gt;</code> 或 <code>/wikiread &lt;路徑&gt;</code> - 讀取 Markdown 內容\n`;
+  helpMsg += `• <code>/wiki append &lt;路徑&gt; &lt;內容&gt;</code> - 追加內容至既有 Wiki\n\n`;
+  helpMsg += `✨ <b>強大特性支援</b>:\n`;
+  helpMsg += `• 📑 <code>[TOC]</code> - 自動生成深層導航目錄\n`;
+  helpMsg += `• 🎬 <code>/present</code> - 2D Slidev-Lite 簡報模式\n`;
+  helpMsg += `• 📖 <code>/book</code> - 雙欄電子書閱讀模式\n`;
   helpMsg += `• 📊 Mermaid 圖表、代碼行號高亮與 20+ 套 CSS 主題\n`;
 
-  context.CURRENT_CHAT_CONTEXT.parse_mode = 'Markdown';
+  context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
   return sendMessageToTelegramWithContext(context)(helpMsg);
 }
 
-function escapeMarkdown(text) {
-  if (!text) return '';
-  return `${text}`.replace(/[_*[\]()~`>#+\-=|{}.!]/g, '\\$&');
+function escapeAttr(url) {
+  return escape(String(url || '')).replace(/"/g, '&quot;');
 }

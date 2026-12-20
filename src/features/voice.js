@@ -18,17 +18,13 @@ function getASRConfig() {
         language: config.language
     });
 
-    // 調試: 檢查 API key 來源和內容
-    console.log('[Voice] API Key Debug:', {
-        ASR_API_KEY_value: ENV.USER_CONFIG.ASR_API_KEY,
-        GROQ_API_KEY_value: ENV.USER_CONFIG.GROQ_API_KEY,
-        OPENAI_API_KEY_value: ENV.USER_CONFIG.OPENAI_API_KEY,
-        hasASR: !!ENV.USER_CONFIG.ASR_API_KEY,
-        hasGROQ: !!ENV.USER_CONFIG.GROQ_API_KEY,
-        hasOpenAI: !!ENV.USER_CONFIG.OPENAI_API_KEY,
-        finalKeyLength: config.apiKey?.length,
-        finalKeyPrefix: config.apiKey?.substring(0, 20),
-        finalKeySuffix: config.apiKey?.substring(config.apiKey?.length - 10)
+    // 調試: 僅記錄金鑰存在狀態與長度，嚴禁輸出任何金鑰內容或前後綴
+    console.log('[Voice] API Key Status:', {
+        hasASR: Boolean(ENV.USER_CONFIG.ASR_API_KEY),
+        hasGROQ: Boolean(ENV.USER_CONFIG.GROQ_API_KEY),
+        hasOpenAI: Boolean(ENV.USER_CONFIG.OPENAI_API_KEY),
+        hasFinalKey: Boolean(config.apiKey),
+        finalKeyLength: config.apiKey?.length || 0
     });
 
     return config;
@@ -151,7 +147,7 @@ export async function msgHandleVoiceMessage(message, context) {
             errorMessage = '❌ 不支援的音訊格式';
         } else {
             // 在開發模式下顯示詳細錯誤
-            if (ENV.DEBUG_MODE === 'true') {
+            if (Boolean(ENV.DEBUG_MODE)) {
                 errorMessage = `❌ 語音處理失敗: ${error.message}`;
             } else {
                 errorMessage = `❌ 語音處理失敗,請使用文字輸入`;

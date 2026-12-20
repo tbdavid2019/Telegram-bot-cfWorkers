@@ -1,11 +1,10 @@
 {
   "name": "telegram-bot-cfworkers",
-  "version": "1.0.0",
+  "version": "1.19.0",
   "description": "Telegram Bot on Cloudflare Workers",
   "type": "module",
   "scripts": {
     "build": "node build.js",
-    "build:full": "node build.js --original",
     "dev": "node build.js --watch",
     "test": "node --test test/*.test.js"
   },
@@ -21,8 +20,10 @@
     "url": "https://github.com/tbdavid2019/Telegram-bot-cfWorkers.git"
   },
   "license": "MIT",
+  "dependencies": {
+    "@a2a-js/sdk": "^0.3.14"
+  },
   "devDependencies": {
-    "@a2a-js/sdk": "^0.3.14",
     "esbuild": "^0.25.12",
     "wrangler": "^4.156.2"
   }

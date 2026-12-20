@@ -117,12 +117,13 @@ export async function commandDnsLookup(message, command, subcommand, context) {
  * @returns {string} 格式化的 DNS 資訊
  */
 function formatDnsInfo(data) {
-  const answers = data.Answer.map(answer => `${answer.name} -> ${answer.data}`).join('\n');
-  return `
-  查詢域名: ${data.Question[0].name}
-  回應:
-  ${answers}
-  `;
+  const questionName = data?.Question?.[0]?.name || '未知域名';
+  const answerList = Array.isArray(data?.Answer) ? data.Answer : [];
+  if (answerList.length === 0) {
+    return `查詢域名: ${questionName}\n回應: 查無記錄`;
+  }
+  const answers = answerList.map(answer => `${answer.name} -> ${answer.data}`).join('\n');
+  return `查詢域名: ${questionName}\n回應:\n${answers}`;
 }
 
 /**

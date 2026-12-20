@@ -7,6 +7,7 @@ import {
 } from '../telegram/telegram.js';
 import { escape } from '../utils/md2tgmd.js';
 import { extractTelegramPhotoUrl } from '../telegram/message.js';
+import { trimUserConfig } from '../telegram/context.js';
 import { isGeminiImageEnable, requestImageFromGemini } from '../agent/gemini.js';
 import { isOpenAIImageEnable, requestImageFromOpenAI, getOpenAIImageApiBase } from '../agent/openai.js';
 import { isAzureImageEnable, requestImageFromAzureOpenAI } from '../agent/openai.js';
@@ -126,19 +127,6 @@ function currentImageModel(agentName, context) {
     default:
       return "unknown";
   }
-}
-
-/**
- * 修剪使用者配置（移除空值）
- */
-function trimUserConfig(userConfig) {
-  const config = { ...userConfig };
-  for (const key in config) {
-    if (config[key] === null || config[key] === undefined || config[key] === "") {
-      delete config[key];
-    }
-  }
-  return config;
 }
 
 /**
@@ -386,6 +374,8 @@ export async function commandSetImageProvider(message, command, subcommand, cont
   try {
     // 更新配置
     context.USER_CONFIG.AI_IMAGE_PROVIDER = provider;
+    const defineKeys = Array.isArray(context.USER_CONFIG.DEFINE_KEYS) ? context.USER_CONFIG.DEFINE_KEYS : [];
+    context.USER_CONFIG.DEFINE_KEYS = Array.from(new Set([...defineKeys, 'AI_IMAGE_PROVIDER']));
     
     // 保存配置到資料庫
     if (DATABASE && typeof DATABASE.put === 'function') {

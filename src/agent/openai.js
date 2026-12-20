@@ -8,7 +8,7 @@ import { ENV } from '../config/env.js';
 import { requestChatCompletions } from './request.js';
 import { imageToBase64String, renderBase64DataURI } from '../utils/image.js';
 import { getProfileApiKey } from './agents.js';
-import { getActiveLLMProfile, getAllLLMProfiles } from './profiles.js';
+import { getActiveLLMProfile, getAllLLMProfiles, getCurrentProfileName } from './profiles.js';
 
 // ========== API Key 管理 ==========
 
@@ -181,11 +181,17 @@ export async function renderOpenAIMessage(item) {
 export async function requestCompletionsFromOpenAI(params, context, onStream, profileOverride = null, visitedProfiles = new Set()) {
   const { message, images, prompt, history } = params;
   const profile = profileOverride || getActiveLLMProfile(context);
-  const profileKey = profileOverride?._key || profile?.name || 'current';
+  const profileKey = profileOverride?._key || getCurrentProfileName?.(context) || profile?.name || 'current';
   visitedProfiles.add(profileKey);
 
   const apiBase = (profile && profile.apiBase) ? profile.apiBase : getOpenAIApiBase(context);
-  const apiKey = (profile ? getProfileApiKey(profile, context) : null) || openAIKeyFromContext(context);
+  // 嚴禁在 fallback profile 缺少金鑰時借用主 profile 金鑰，避免跨端點外洩
+  const apiKey = profileOverride
+    ? getProfileApiKey(profileOverride, context)
+    : ((profile ? getProfileApiKey(profile, context) : null) || openAIKeyFromContext(context));
+  if (!apiKey) {
+    throw new Error(`Missing API key for LLM profile "${profileKey}" (${apiBase})`);
+  }
   const model = (!profileOverride && context?.USER_CONFIG?.CURRENT_LLM_MODEL)
     ? context.USER_CONFIG.CURRENT_LLM_MODEL
     : (profile?.model || getOpenAIChatModel(context));
@@ -202,8 +208,8 @@ export async function requestCompletionsFromOpenAI(params, context, onStream, pr
   }
   
   const body = {
-    model,
     ...(profile?.options || context?.USER_CONFIG?.OPENAI_API_EXTRA_PARAMS),
+    model,
     messages: await Promise.all(messages.map(renderOpenAIMessage)),
     stream: onStream != null
   };

@@ -125,16 +125,23 @@ export async function handleA2ARequest(request, env) {
     const workerEnv = env || WORKER_ENV;
     const a2aSecret = workerEnv?.A2A_SECRET || ENV.USER_CONFIG?.A2A_SECRET;
 
-    if (a2aSecret) {
-      const authHeader = request.headers.get('Authorization') || '';
-      const token = authHeader.startsWith('Bearer ') ? authHeader.substring(7).trim() : '';
-      if (token !== a2aSecret) {
-        return new Response(JSON.stringify({
-          jsonrpc: "2.0",
-          id: null,
-          error: { code: -32000, message: "Unauthorized: Invalid or missing A2A secret token" }
-        }), { status: 401, headers: { 'Content-Type': 'application/json' } });
-      }
+    if (!a2aSecret) {
+      return new Response(JSON.stringify({
+        jsonrpc: "2.0",
+        id: null,
+        error: { code: -32000, message: "Service unavailable: A2A_SECRET is not configured" }
+      }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+    }
+
+    const { timingSafeEqual } = await import('../utils/utils.js');
+    const authHeader = request.headers.get('Authorization') || '';
+    const token = authHeader.startsWith('Bearer ') ? authHeader.substring(7).trim() : '';
+    if (!timingSafeEqual(token, String(a2aSecret))) {
+      return new Response(JSON.stringify({
+        jsonrpc: "2.0",
+        id: null,
+        error: { code: -32000, message: "Unauthorized: Invalid or missing A2A secret token" }
+      }), { status: 401, headers: { 'Content-Type': 'application/json' } });
     }
 
     const body = await request.json();

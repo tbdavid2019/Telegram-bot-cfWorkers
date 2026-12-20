@@ -58,18 +58,18 @@ test('buildRichTable: generates compliant InputRichBlockTable with defaults and 
 
   // Headers row (2D Array of RichBlockTableCell objects)
   assert.deepEqual(table.cells[0], [
-    { text: '項目', is_header: true },
-    { text: '數值', is_header: true }
+    { text: '項目', is_header: true, align: 'left', valign: 'middle' },
+    { text: '數值', is_header: true, align: 'left', valign: 'middle' }
   ]);
 
   // Data rows (2D Array of RichBlockTableCell objects)
   assert.deepEqual(table.cells[1], [
-    { text: '代碼' },
-    { text: '2330.TW' }
+    { text: '代碼', align: 'left', valign: 'middle' },
+    { text: '2330.TW', align: 'left', valign: 'middle' }
   ]);
   assert.deepEqual(table.cells[2], [
-    { text: '現價' },
-    { text: '980.00 TWD' }
+    { text: '現價', align: 'left', valign: 'middle' },
+    { text: '980.00 TWD', align: 'left', valign: 'middle' }
   ]);
 });
 
@@ -151,7 +151,7 @@ test('sendRichMessage: dispatches POST to /sendRichMessage with expected body', 
     assert.match(requestUrl, /\/bottoken123\/sendRichMessage$/);
     assert.equal(requestBody.chat_id, 999);
     assert.deepEqual(requestBody.rich_message.blocks, payload.blocks);
-    assert.deepEqual(JSON.parse(requestBody.rich_blocks), payload.blocks);
+    assert.equal(requestBody.rich_blocks, undefined);
     assert.deepEqual(requestBody.reply_markup, { inline_keyboard: [] });
     assert.equal(requestBody.text, 'fallback text');
   } finally {
@@ -582,21 +582,21 @@ test('markdownTableToRichBlock: converts GFM markdown table to Telegram 10.3 Inp
 
   // Headers
   assert.deepEqual(block.cells[0], [
-    { text: '城市', is_header: true, align: 'left' },
-    { text: '氣溫', is_header: true, align: 'center' },
-    { text: '狀況', is_header: true, align: 'right' }
+    { text: '城市', is_header: true, align: 'left', valign: 'middle' },
+    { text: '氣溫', is_header: true, align: 'center', valign: 'middle' },
+    { text: '狀況', is_header: true, align: 'right', valign: 'middle' }
   ]);
 
   // Data rows
   assert.deepEqual(block.cells[1], [
-    { text: '台北', align: 'left' },
-    { text: '24°C', align: 'center' },
-    { text: '多雲', align: 'right' }
+    { text: '台北', align: 'left', valign: 'middle' },
+    { text: '24°C', align: 'center', valign: 'middle' },
+    { text: '多雲', align: 'right', valign: 'middle' }
   ]);
   assert.deepEqual(block.cells[2], [
-    { text: '高雄', align: 'left' },
-    { text: '28°C', align: 'center' },
-    { text: '晴天', align: 'right' }
+    { text: '高雄', align: 'left', valign: 'middle' },
+    { text: '28°C', align: 'center', valign: 'middle' },
+    { text: '晴天', align: 'right', valign: 'middle' }
   ]);
 });
 
@@ -683,11 +683,11 @@ test('commandWeather: generates Telegram 10.3 InputRichBlockTable and attaches i
 
     // 驗證欄位
     assert.deepEqual(table.cells[0], [
-      { text: '日期', is_header: true },
-      { text: '天氣', is_header: true },
-      { text: '最高', is_header: true },
-      { text: '最低', is_header: true },
-      { text: '降雨%', is_header: true }
+      { text: '日期', is_header: true, align: 'left', valign: 'middle' },
+      { text: '天氣', is_header: true, align: 'left', valign: 'middle' },
+      { text: '最高', is_header: true, align: 'left', valign: 'middle' },
+      { text: '最低', is_header: true, align: 'left', valign: 'middle' },
+      { text: '降雨%', is_header: true, align: 'left', valign: 'middle' }
     ]);
 
     // 驗證按鈕
@@ -724,6 +724,9 @@ test('commandWeatherAlert: groups weather hazards by phenomenon and formats into
     },
     CURRENT_CHAT_CONTEXT: {
       chat_id: 12345
+    },
+    env: {
+      CWA_API_KEY: 'test-cwa-key'
     }
   };
 
@@ -837,18 +840,23 @@ test('chatWithLLM: auto-detects markdown tables in final answer and sends via Te
 
     assert.ok(sentBody, '應呼叫 Telegram API');
     assert.ok(sentBody.rich_message, '應觸發 Rich Message 發送端點');
-    const table = sentBody.rich_message.blocks[0];
+    const blocks = sentBody.rich_message.blocks;
+    assert.equal(blocks[0].type, 'paragraph');
+    assert.match(blocks[0].text, /以下是本週天氣與氣溫總結/);
+    const table = blocks[1];
     assert.equal(table.type, 'table');
     assert.deepEqual(table.cells[0], [
-      { text: '日期', is_header: true, align: 'left' },
-      { text: '天氣', is_header: true, align: 'left' },
-      { text: '氣溫', is_header: true, align: 'left' }
+      { text: '日期', is_header: true, align: 'left', valign: 'middle' },
+      { text: '天氣', is_header: true, align: 'left', valign: 'middle' },
+      { text: '氣溫', is_header: true, align: 'left', valign: 'middle' }
     ]);
     assert.deepEqual(table.cells[1], [
-      { text: '今天', align: 'left' },
-      { text: '晴天', align: 'left' },
-      { text: '25°C', align: 'left' }
+      { text: '今天', align: 'left', valign: 'middle' },
+      { text: '晴天', align: 'left', valign: 'middle' },
+      { text: '25°C', align: 'left', valign: 'middle' }
     ]);
+    assert.equal(blocks[2].type, 'paragraph');
+    assert.match(blocks[2].text, /祝您有美好的一天/);
   } finally {
     globalThis.fetch = originalFetch;
   }

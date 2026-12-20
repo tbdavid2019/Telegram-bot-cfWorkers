@@ -673,20 +673,20 @@ export async function commandBox(message, command, subcommand, context) {
       const title = subcommand ? subcommand.trim() : (media.fileName || 'Telegram Asset');
       const uploadRes = await saveAssetToBox(media, title, {}, context);
 
-      let reply = `📦 *【888box 資產轉存成功】*\n\n`;
-      reply += `🏷️ **標題**: ${escapeMarkdown(uploadRes.title || title)}\n`;
-      reply += `📂 **類型**: \`${uploadRes.type || media.type}\`\n`;
-      if (uploadRes.id) reply += `🆔 **資產 ID**: \`${uploadRes.id}\`\n`;
-      if (uploadRes.share_url) reply += `🔗 **分享連結**: [點此開啟](${uploadRes.share_url})\n`;
-      if (uploadRes.url) reply += `🌐 **直連網址**: [檔案直連](${uploadRes.url})\n`;
-      reply += `⚡ **節點**: \`${uploadRes.endpoint}\`\n\n`;
-      reply += `_提示: 可在 888box 管理後台或 Podcast RSS 中查看。_`;
+      let reply = `📦 <b>【888box 資產轉存成功】</b>\n\n`;
+      reply += `🏷️ <b>標題</b>: ${escape(uploadRes.title || title)}\n`;
+      reply += `📂 <b>類型</b>: <code>${escape(uploadRes.type || media.type)}</code>\n`;
+      if (uploadRes.id) reply += `🆔 <b>資產 ID</b>: <code>${escape(uploadRes.id)}</code>\n`;
+      if (uploadRes.share_url) reply += `🔗 <b>分享連結</b>: <a href="${escapeAttr(uploadRes.share_url)}">點此開啟</a>\n`;
+      if (uploadRes.url) reply += `🌐 <b>直連網址</b>: <a href="${escapeAttr(uploadRes.url)}">檔案直連</a>\n`;
+      reply += `⚡ <b>節點</b>: <code>${escape(uploadRes.endpoint)}</code>\n\n`;
+      reply += `<i>提示: 可在 888box 管理後台或 Podcast RSS 中查看。</i>`;
 
-      context.CURRENT_CHAT_CONTEXT.parse_mode = 'Markdown';
+      context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
       return sendMessageToTelegramWithContext(context)(reply);
     } catch (e) {
-      context.CURRENT_CHAT_CONTEXT.parse_mode = 'Markdown';
-      return sendMessageToTelegramWithContext(context)(`❌ *888box 轉存失敗*: ${escapeMarkdown(e.message)}`);
+      context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
+      return sendMessageToTelegramWithContext(context)(`❌ <b>888box 轉存失敗</b>: ${escape(e.message)}`);
     }
   }
 
@@ -699,20 +699,20 @@ export async function commandBox(message, command, subcommand, context) {
     try {
       const uploadRes = await boxUploadUrl(targetUrl, { title }, context);
 
-      let reply = `📦 *【888box 遠端轉存成功】*\n\n`;
-      reply += `🏷️ **標題**: ${escapeMarkdown(uploadRes.title || title || '遠端資源')}\n`;
-      reply += `📂 **類型**: \`${uploadRes.type}\`\n`;
-      if (uploadRes.id) reply += `🆔 **資產 ID**: \`${uploadRes.id}\`\n`;
-      if (uploadRes.share_url) reply += `🔗 **分享連結**: [點此開啟](${uploadRes.share_url})\n`;
-      if (uploadRes.url) reply += `🌐 **直連網址**: [檔案直連](${uploadRes.url})\n`;
-      reply += `⚡ **節點**: \`${uploadRes.endpoint}\`\n\n`;
-      reply += `_提示: 影片與音訊將自動加入 Podcast RSS 訂閱源。_`;
+      let reply = `📦 <b>【888box 遠端轉存成功】</b>\n\n`;
+      reply += `🏷️ <b>標題</b>: ${escape(uploadRes.title || title || '遠端資源')}\n`;
+      reply += `📂 <b>類型</b>: <code>${escape(uploadRes.type)}</code>\n`;
+      if (uploadRes.id) reply += `🆔 <b>資產 ID</b>: <code>${escape(uploadRes.id)}</code>\n`;
+      if (uploadRes.share_url) reply += `🔗 <b>分享連結</b>: <a href="${escapeAttr(uploadRes.share_url)}">點此開啟</a>\n`;
+      if (uploadRes.url) reply += `🌐 <b>直連網址</b>: <a href="${escapeAttr(uploadRes.url)}">檔案直連</a>\n`;
+      reply += `⚡ <b>節點</b>: <code>${escape(uploadRes.endpoint)}</code>\n\n`;
+      reply += `<i>提示: 影片與音訊將自動加入 Podcast RSS 訂閱源。</i>`;
 
-      context.CURRENT_CHAT_CONTEXT.parse_mode = 'Markdown';
+      context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
       return sendMessageToTelegramWithContext(context)(reply);
     } catch (e) {
-      context.CURRENT_CHAT_CONTEXT.parse_mode = 'Markdown';
-      return sendMessageToTelegramWithContext(context)(`❌ *888box 遠端轉存失敗*: ${escapeMarkdown(e.message)}`);
+      context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
+      return sendMessageToTelegramWithContext(context)(`❌ <b>888box 遠端轉存失敗</b>: ${escape(e.message)}`);
     }
   }
 
@@ -743,31 +743,34 @@ export async function commandBoxList(message, command, subcommand, context) {
 
   try {
     const listRes = await boxListAssets({ type, page, limit: 10 }, context);
-    let reply = `📦 *【888box 資產列表】* (類型: \`${type}\`, 頁數: ${page})\n`;
-    reply += `⚡ 節點: \`${listRes.endpoint}\`\n\n`;
+    let reply = `📦 <b>【888box 資產列表】</b> (類型: <code>${escape(type)}</code>, 頁數: ${page})\n`;
+    reply += `⚡ 節點: <code>${escape(listRes.endpoint)}</code>\n\n`;
 
     if (listRes.items && listRes.items.length > 0) {
       listRes.items.forEach((item, idx) => {
         const itemType = item.is_video ? '🎬 影片' : item.is_audio ? '🎵 音訊' : item.is_file ? '📄 檔案' : '🖼️ 圖片';
         const title = item.title || item.name || `Asset #${item.id}`;
         const sizeStr = item.size ? ` (${formatBytes(item.size)})` : '';
-        const link = item.share_url || item.url || item.public_url || '#';
+        const link = item.share_url || item.url || item.public_url || '';
 
-        reply += `${idx + 1}. ${itemType} *[${escapeMarkdown(title)}](${link})*${sizeStr}\n`;
-        if (item.created_at) reply += `   🕒 \`${item.created_at}\` | ID: \`${item.id}\`\n`;
+        const titleHtml = link
+          ? `<a href="${escapeAttr(link)}"><b>${escape(title)}</b></a>`
+          : `<b>${escape(title)}</b>`;
+        reply += `${idx + 1}. ${itemType} ${titleHtml}${sizeStr}\n`;
+        if (item.created_at) reply += `   🕒 <code>${escape(item.created_at)}</code> | ID: <code>${escape(item.id)}</code>\n`;
       });
-      reply += `\n_翻頁提示: \`/box list ${type} ${page + 1}\`_`;
+      reply += `\n<i>翻頁提示:</i> <code>/box list ${escape(type)} ${page + 1}</code>`;
     } else if (listRes.rawText) {
-      reply += `${listRes.rawText}\n`;
+      reply += `${escape(listRes.rawText)}\n`;
     } else {
       reply += `目前沒有找到任何資產。\n`;
     }
 
-    context.CURRENT_CHAT_CONTEXT.parse_mode = 'Markdown';
+    context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
     return sendMessageToTelegramWithContext(context)(reply);
   } catch (e) {
-    context.CURRENT_CHAT_CONTEXT.parse_mode = 'Markdown';
-    return sendMessageToTelegramWithContext(context)(`❌ *888box 列表取得失敗*: ${escapeMarkdown(e.message)}`);
+    context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
+    return sendMessageToTelegramWithContext(context)(`❌ <b>888box 列表取得失敗</b>: ${escape(e.message)}`);
   }
 }
 
@@ -776,8 +779,8 @@ export async function commandBoxList(message, command, subcommand, context) {
  */
 export async function commandBoxSearch(message, command, subcommand, context) {
   if (!subcommand || subcommand.trim() === '') {
-    context.CURRENT_CHAT_CONTEXT.parse_mode = 'Markdown';
-    return sendMessageToTelegramWithContext(context)('💡 *請輸入搜尋關鍵字*，例如：\n`/box search 貓咪` 或 `/boxsearch 簡報`');
+    context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
+    return sendMessageToTelegramWithContext(context)('💡 <b>請輸入搜尋關鍵字</b>，例如：\n<code>/box search 貓咪</code> 或 <code>/boxsearch 簡報</code>');
   }
 
   const query = subcommand.trim();
@@ -785,30 +788,33 @@ export async function commandBoxSearch(message, command, subcommand, context) {
 
   try {
     const searchRes = await boxSearchAssets(query, { type: 'all' }, context);
-    let reply = `🔍 *【888box 搜尋結果】* 關鍵字: \`${escapeMarkdown(query)}\`\n`;
-    reply += `⚡ 節點: \`${searchRes.endpoint}\`\n\n`;
+    let reply = `🔍 <b>【888box 搜尋結果】</b> 關鍵字: <code>${escape(query)}</code>\n`;
+    reply += `⚡ 節點: <code>${escape(searchRes.endpoint)}</code>\n\n`;
 
     if (searchRes.items && searchRes.items.length > 0) {
       searchRes.items.forEach((item, idx) => {
         const itemType = item.is_video ? '🎬 影片' : item.is_audio ? '🎵 音訊' : item.is_file ? '📄 檔案' : '🖼️ 圖片';
         const title = item.title || item.name || `Asset #${item.id}`;
         const sizeStr = item.size ? ` (${formatBytes(item.size)})` : '';
-        const link = item.share_url || item.url || item.public_url || '#';
+        const link = item.share_url || item.url || item.public_url || '';
 
-        reply += `${idx + 1}. ${itemType} *[${escapeMarkdown(title)}](${link})*${sizeStr}\n`;
-        if (item.created_at) reply += `   🕒 \`${item.created_at}\` | ID: \`${item.id}\`\n`;
+        const titleHtml = link
+          ? `<a href="${escapeAttr(link)}"><b>${escape(title)}</b></a>`
+          : `<b>${escape(title)}</b>`;
+        reply += `${idx + 1}. ${itemType} ${titleHtml}${sizeStr}\n`;
+        if (item.created_at) reply += `   🕒 <code>${escape(item.created_at)}</code> | ID: <code>${escape(item.id)}</code>\n`;
       });
     } else if (searchRes.rawText && searchRes.rawText.includes('Search results')) {
-      reply += `${searchRes.rawText}\n`;
+      reply += `${escape(searchRes.rawText)}\n`;
     } else {
-      reply += `找不到符合「\`${escapeMarkdown(query)}\`」的資產。\n`;
+      reply += `找不到符合「<code>${escape(query)}</code>」的資產。\n`;
     }
 
-    context.CURRENT_CHAT_CONTEXT.parse_mode = 'Markdown';
+    context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
     return sendMessageToTelegramWithContext(context)(reply);
   } catch (e) {
-    context.CURRENT_CHAT_CONTEXT.parse_mode = 'Markdown';
-    return sendMessageToTelegramWithContext(context)(`❌ *888box 搜尋失敗*: ${escapeMarkdown(e.message)}`);
+    context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
+    return sendMessageToTelegramWithContext(context)(`❌ <b>888box 搜尋失敗</b>: ${escape(e.message)}`);
   }
 }
 
@@ -867,42 +873,41 @@ export async function commandBoxPodcast(message, command, subcommand, context) {
     const endpoints = getBoxEndpoints(context);
     const primary = endpoints[0] || BOX_DEFAULT_PRIMARY;
 
-    let reply = `🎙️ *【888box Podcast RSS 訂閱源】*\n\n`;
-    reply += `🎬 **Video Podcast RSS**:\n\`${primary}/storage/podcast.xml\`\n\n`;
-    reply += `🎵 **Audio Podcast RSS**:\n\`${primary}/storage/podcast_audio.xml\`\n\n`;
-    reply += `⚡ **節點**: \`${podcastRes.endpoint}\`\n`;
-    reply += `_提示: 上傳的所有無密碼影片與音訊將自動加入上述 RSS 頻道，可用 Apple Podcasts 或泛用型 Podcast App 訂閱。_`;
+    let reply = `🎙️ <b>【888box Podcast RSS 訂閱源】</b>\n\n`;
+    reply += `🎬 <b>Video Podcast RSS</b>:\n<code>${escape(primary)}/storage/podcast.xml</code>\n\n`;
+    reply += `🎵 <b>Audio Podcast RSS</b>:\n<code>${escape(primary)}/storage/podcast_audio.xml</code>\n\n`;
+    reply += `⚡ <b>節點</b>: <code>${escape(podcastRes.endpoint)}</code>\n`;
+    reply += `<i>提示: 上傳的所有無密碼影片與音訊將自動加入上述 RSS 頻道，可用 Apple Podcasts 或泛用型 Podcast App 訂閱。</i>`;
 
-    context.CURRENT_CHAT_CONTEXT.parse_mode = 'Markdown';
+    context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
     return sendMessageToTelegramWithContext(context)(reply);
   } catch (e) {
-    context.CURRENT_CHAT_CONTEXT.parse_mode = 'Markdown';
-    return sendMessageToTelegramWithContext(context)(`❌ *888box Podcast 資訊取得失敗*: ${escapeMarkdown(e.message)}`);
+    context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
+    return sendMessageToTelegramWithContext(context)(`❌ <b>888box Podcast 資訊取得失敗</b>: ${escape(e.message)}`);
   }
 }
 
 function sendBoxHelp(context) {
-  let helpMsg = `📦 *【888box 雲端資產管理指南】*\n\n`;
+  let helpMsg = `📦 <b>【888box 雲端資產管理指南】</b>\n\n`;
   helpMsg += `支援將產出的檔案、生成的圖片/音訊、下載的影片源直接轉存至 888box！\n\n`;
-  helpMsg += `🔹 **功能與指令**:\n`;
-  helpMsg += `• \`/box <URL> [標題]\` - 遠端轉存圖片、影片、音訊或檔案\n`;
-  helpMsg += `• **回覆媒體訊息** + \`/box [標題]\` - 將 Telegram 圖片/影片/文件轉存至 888box\n`;
-  helpMsg += `• \`/box list [type] [page]\` - 瀏覽資產列表 (type 可選: all, image, video, audio, file)\n`;
-  helpMsg += `• \`/box search <關鍵字>\` - 搜尋資產\n`;
-  helpMsg += `• \`/box stats\` - 查看儲存空間與統計\n`;
-  helpMsg += `• \`/box podcast\` - 取得 Video & Audio Podcast RSS 訂閱源\n\n`;
-  helpMsg += `🌐 **3-Tier 容錯備援節點**:\n`;
-  helpMsg += `1. \`https://box.david888.com\` (主要)\n`;
-  helpMsg += `2. \`https://box.glsoft.ai\` (備援 1)\n`;
-  helpMsg += `3. \`https://box.aiurl.tw\` (備援 2)\n`;
+  helpMsg += `🔹 <b>功能與指令</b>:\n`;
+  helpMsg += `• <code>/box &lt;URL&gt; [標題]</code> - 遠端轉存圖片、影片、音訊或檔案\n`;
+  helpMsg += `• <b>回覆媒體訊息</b> + <code>/box [標題]</code> - 將 Telegram 圖片/影片/文件轉存至 888box\n`;
+  helpMsg += `• <code>/box list [type] [page]</code> - 瀏覽資產列表 (type 可選: all, image, video, audio, file)\n`;
+  helpMsg += `• <code>/box search &lt;關鍵字&gt;</code> - 搜尋資產\n`;
+  helpMsg += `• <code>/box stats</code> - 查看儲存空間與統計\n`;
+  helpMsg += `• <code>/box podcast</code> - 取得 Video &amp; Audio Podcast RSS 訂閱源\n\n`;
+  helpMsg += `🌐 <b>3-Tier 容錯備援節點</b>:\n`;
+  helpMsg += `1. <code>https://box.david888.com</code> (主要)\n`;
+  helpMsg += `2. <code>https://box.glsoft.ai</code> (備援 1)\n`;
+  helpMsg += `3. <code>https://box.aiurl.tw</code> (備援 2)\n`;
 
-  context.CURRENT_CHAT_CONTEXT.parse_mode = 'Markdown';
+  context.CURRENT_CHAT_CONTEXT.parse_mode = 'HTML';
   return sendMessageToTelegramWithContext(context)(helpMsg);
 }
 
-function escapeMarkdown(text) {
-  if (!text) return '';
-  return `${text}`.replace(/[_*[\]()~`>#+\-=|{}.!]/g, '\\$&');
+function escapeAttr(url) {
+  return escape(String(url || '')).replace(/"/g, '&quot;');
 }
 
 function formatBytes(bytes) {

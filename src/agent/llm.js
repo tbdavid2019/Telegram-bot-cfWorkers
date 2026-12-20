@@ -786,18 +786,48 @@ export async function chatWithLLM(params, context, modifier) {
     }
 
     // 檢查回覆中是否包含 Markdown 表格，若有則優先使用 Telegram 10.3 Native Rich Table 發送
-    const { blocks } = extractRichBlocksFromMarkdown(finalAnswer);
+    // 將 segments 完整轉換為段落 + 表格 + 按鈕區塊，避免 Telegram 成功接受 rich_message 時丟失周圍本文
+    const { blocks, segments, fallbackText } = extractRichBlocksFromMarkdown(finalAnswer);
     if (blocks && blocks.length > 0) {
-      await sendRichMessageWithContext(context)(blocks, finalAnswer);
+      const fullBlocks = (Array.isArray(segments) && segments.length > 0)
+        ? segments
+            .map((seg) => {
+              if (!seg) return null;
+              if (seg.type === 'text' && seg.content && seg.content.trim()) {
+                return { type: 'paragraph', text: seg.content.trim() };
+              }
+              if (seg.block) {
+                return seg.block;
+              }
+              return null;
+            })
+            .filter(Boolean)
+        : blocks;
+      const htmlContext = {
+        ...context,
+        CURRENT_CHAT_CONTEXT: {
+          ...context.CURRENT_CHAT_CONTEXT,
+          parse_mode: 'HTML'
+        }
+      };
+      await sendRichMessageWithContext(htmlContext)(fullBlocks, fallbackText || finalAnswer);
     } else {
-      await sendMessageToTelegramWithContext(context)(finalAnswer);
+      // LLM 回覆本文為 Markdown，明確走 Markdown -> HTML 轉換管線
+      const prevMode = context.CURRENT_CHAT_CONTEXT.parse_mode;
+      context.CURRENT_CHAT_CONTEXT.parse_mode = 'Markdown';
+      try {
+        await sendMessageToTelegramWithContext(context)(finalAnswer);
+      } finally {
+        context.CURRENT_CHAT_CONTEXT.parse_mode = prevMode;
+      }
     }
 
-    // 檢查是否需要語音回覆
+    // 檢查是否需要語音回覆（修正讀取 ENV.USER_CONFIG.ENABLE_VOICE_REPLY 布林值）
     const chatId = context.CURRENT_CHAT_CONTEXT.chat_id;
     const replyMode = (DATABASE && typeof DATABASE.get === 'function') ? (await DATABASE.get(`voice_reply:${chatId}`) || 'text') : 'text';
+    const voiceReplyEnabled = context?.USER_CONFIG?.ENABLE_VOICE_REPLY ?? ENV.USER_CONFIG?.ENABLE_VOICE_REPLY ?? true;
 
-    if (replyMode === 'voice' && ENV.ENABLE_VOICE_REPLY !== 'false') {
+    if (replyMode === 'voice' && voiceReplyEnabled !== false && voiceReplyEnabled !== 'false') {
       try {
         console.log('[TTS] Generating voice reply...');
         // 使用 TTS 轉換為語音 (只讀 LLM 的回覆部分，不讀轉錄稿)

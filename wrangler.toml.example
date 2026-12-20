@@ -12,8 +12,13 @@ compatibility_date = "2024-01-01"
 # ============================================================
 [vars]
 LANGUAGE = "zh-tw"
-I_AM_A_GENEROUS_PERSON = "true"
-CHAT_COMPLETE_API_TIMEOUT = "60"
+I_AM_A_GENEROUS_PERSON = "false"
+CHAT_COMPLETE_API_TIMEOUT = "60000"
+# 建議使用 `wrangler secret put` 注入以下敏感金鑰：
+# CWA_API_KEY (中央氣象署天氣特報 API Key，或相容別名 cwaapiKey)
+# TELEGRAM_WEBHOOK_SECRET (Webhook X-Telegram-Bot-Api-Secret-Token 驗證密鑰)
+# INIT_SECRET (/init POST 初始化保護密鑰)
+# A2A_SECRET (/a2a JSON-RPC Bearer 驗證密鑰)
 
 # ============================================================
 # Bot 1: tgbotaws (bedrockGPT)

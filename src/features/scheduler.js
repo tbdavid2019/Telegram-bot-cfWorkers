@@ -201,6 +201,9 @@ async function runHourlyReminder(env, token, nowUTC, timeZone) {
 
         if (upcomingEvents.length === 0) return;
 
+        // 將 Google Sheets 使用者對應表移出迴圈，避免每筆行程重複發送 API 請求
+        const mapping = await getUserMapping(env);
+
         for (const ev of upcomingEvents) {
             const startTime = new Date(ev.start.dateTime);
             // 使用 toLocaleString 而非 toLocaleTimeString，確保包含月/日資訊
@@ -227,7 +230,6 @@ async function runHourlyReminder(env, token, nowUTC, timeZone) {
             // 解析描述中的對象
             // 假設描述中有 "對象：Dave" 或 title 有 "Dave"
             // 我們可以使用 getUserMapping 來做匹配
-            const mapping = await getUserMapping(env);
             const targets = new Set();
 
             const textToScan = (ev.summary + (ev.description || '')).toLowerCase();

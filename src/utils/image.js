@@ -8,8 +8,9 @@ import { Cache } from './cache.js';
 export const IMAGE_CACHE = new Cache();
 
 export async function fetchImage(url) {
-  if (IMAGE_CACHE[url]) {
-    return IMAGE_CACHE.get(url);
+  const cached = IMAGE_CACHE.get(url);
+  if (cached) {
+    return cached;
   }
   return fetch(url)
     .then((resp) => resp.blob())

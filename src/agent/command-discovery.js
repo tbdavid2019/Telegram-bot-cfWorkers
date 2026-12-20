@@ -117,16 +117,17 @@ export async function generateCommandSystemPrompt(context) {
     // 按類別組織指令
     const cachedCategories = {
         '天氣相關': ['/wt', '/weatheralert'],
-        '股票相關': ['/stocktw', '/stock', '/stock2', '/fund'],
+        '股票相關': ['/stock', '/stock2', '/fund'],
         '占卜相關': ['/qi', '/mei', '/tarot', '/bazi', '/fengshui', '/yinyuan', '/oracle', '/poetry', '/boa', '/bo'],
         '法律相關': ['/law'],
-        '字典相關': ['/dict', '/dictcn', '/dicten'],
+        '字典相關': ['/dictcn', '/dicten'],
         '網路工具': ['/web', '/read', '/ip', '/dns', '/dns2'],
         '雲端資產': ['/box', '/boxlist', '/boxsearch', '/boxstats'],
         '知識發布': ['/wiki', '/wikiread'],
         '位置服務': ['/gps'],
         '圖片生成': ['/img', '/img2', '/setimg'],
-        '系統功能': ['/help', '/new', '/system', '/model'],
+        '記憶與人格': ['/memory', '/memoryclear', '/soul', '/voicereply'],
+        '系統功能': ['/menu', '/help', '/new', '/system', '/model', '/getid', '/getgroupid'],
         '代理協作': ['/delegate']
     };
 
